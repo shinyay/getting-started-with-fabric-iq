@@ -57,6 +57,7 @@ Think of a Data Agent as a **virtual data analyst** that:
 | **Customizable** | You write AI instructions and example queries to tailor behavior |
 | **Shareable** | Publish agents to your team, department, or entire organization |
 | **Extensible** | Connect to Microsoft Copilot Studio for Teams, M365, and custom app integration |
+| **GA status** | Data Agents are **Generally Available (GA)** as of March 2026. Integrations (MCP Server exposure, Copilot Studio, Foundry Agent Service) remain in **preview** |
 
 > [!NOTE]
 > Fabric Data Agents are **not** the same as Microsoft 365 Copilot. They are a Fabric-native feature designed specifically for querying structured data in Lakehouses, Warehouses, Semantic Models, and KQL Databases.
@@ -163,7 +164,7 @@ Admin Portal → Tenant settings → Copilot and Azure OpenAI Service
 ├── Users can use Copilot and other features powered by Azure OpenAI  ✅ Enabled
 ├── Data sent to Azure OpenAI can be processed outside your tenant's
 │   geographic region, compliance boundary, or national cloud instance  ✅ Enabled
-└── Data Agent (preview)                                                ✅ Enabled
+└── Data Agent                                                          ✅ Enabled
 ```
 
 ### User-Level Requirements
@@ -817,6 +818,22 @@ sources described below.
 > [!IMPORTANT]
 > Review and update your AI instructions whenever your data schema changes. New columns, renamed tables, or changed business rules should be reflected in the instructions. Outdated instructions lead to incorrect query generation.
 
+#### Preparing Semantic Models for AI ("Prep for AI")
+
+When using a **Power BI semantic model** as a data source, use the **"Prep for AI"** feature to improve agent accuracy:
+
+| Preparation | What It Does |
+|------------|-------------|
+| **Descriptions** | Add descriptions to tables, columns, and measures so the agent understands context |
+| **Synonyms** | Define alternative names (e.g., "revenue" = "sales", "turnover") for natural language matching |
+| **Explicit measures** | Create explicit DAX measures rather than relying on implicit aggregations |
+
+Also, when using an **Ontology** as a data source with Graph support, add this instruction to your Data Agent:
+```
+Support group by in GQL
+```
+This enables the agent to generate graph queries with aggregation support.
+
 ---
 
 ## 8. Connecting Data Agents to Copilot Studio
@@ -895,6 +912,18 @@ This pattern allows you to keep each Data Agent focused on a specific domain whi
 > [!NOTE]
 > Copilot Studio requires a separate license. Check with your Microsoft 365 administrator for availability and licensing details.
 
+#### Authentication Modes
+
+When connecting a Data Agent to Copilot Studio as a **connected agent**, you must choose an authentication mode:
+
+| Auth Mode | How It Works | Data Access | Use Case |
+|-----------|-------------|-------------|----------|
+| **User authentication** | Each end user authenticates with their own Entra ID identity | Data is filtered by the user's own permissions (RLS/CLS enforced per user) | Self-service analytics where data boundaries matter |
+| **Agent author authentication** | The agent uses the author's identity for all queries | All users see the same data (author's permissions apply) | Shared dashboards, public-facing agents, demos |
+
+> [!IMPORTANT]
+> Both modes require **same-tenant** deployment — the Copilot Studio agent and the Fabric Data Agent must be in the same Microsoft Entra tenant.
+
 ### Data Agents as MCP Servers
 
 Fabric Data Agents can be **exposed as MCP (Model Context Protocol) servers**, enabling external AI tools to access your organization's OneLake data through the agent's conversational interface.
@@ -918,6 +947,72 @@ OneLake → Lakehouse / Warehouse / Semantic Model
 
 > [!NOTE]
 > MCP Server exposure for Data Agents is currently in **preview**. Configuration and capabilities may change before general availability.
+
+#### Writing Agent Descriptions for MCP
+
+When a Data Agent is exposed as an MCP server, its **description becomes the MCP tool description**. GitHub Copilot uses this description to decide **when to call the agent** versus other available tools. Write your description as **dispatch metadata**, not marketing copy:
+
+| ❌ Marketing Copy | ✅ Dispatch Metadata |
+|---|---|
+| "A powerful AI-driven analytics solution for your enterprise data needs" | "Answers questions about customer orders, product revenue, and regional sales from the FY25 sales warehouse. Ask about revenue, customers, products, regions, or order status." |
+
+The more specific your description, the better Copilot can route questions to the right agent.
+
+#### Consuming Data Agents in Azure AI Foundry
+
+**Azure AI Foundry Agent Service** can consume Fabric Data Agents as **Fabric tools**, enabling multi-agent orchestration where Fabric provides the business data layer.
+
+**Key constraints:**
+- **Same tenant** — Foundry project and Fabric workspace must be in the same Entra tenant
+- **User auth only** — service principals are not supported for Fabric tool connections
+- **1 agent = 1 Fabric data agent** — each Foundry agent can attach one Fabric Data Agent as a knowledge source
+
+**Setup:**
+1. Create a **Fabric connection** in your Foundry project (using workspace ID and artifact ID)
+2. Attach the connection as a **Microsoft Fabric tool** to your Foundry agent
+3. The Foundry agent can now route data questions to the Fabric Data Agent
+
+**Python example (minimal):**
+
+```python
+from azure.identity import DefaultAzureCredential
+from azure.ai.projects import AIProjectClient
+from azure.ai.projects.models import (
+    PromptAgentDefinition,
+    MicrosoftFabricPreviewTool,
+    FabricDataAgentToolParameters,
+    ToolProjectConnection,
+)
+
+project = AIProjectClient(
+    endpoint="<your-foundry-endpoint>",
+    credential=DefaultAzureCredential(),
+)
+
+fabric_conn = project.connections.get("my-fabric-connection")
+
+agent = project.agents.create_version(
+    agent_name="SalesAnalyst",
+    definition=PromptAgentDefinition(
+        model="gpt-4.1-mini",
+        instructions="For customer and product sales questions, use the Fabric tool.",
+        tools=[
+            MicrosoftFabricPreviewTool(
+                fabric_dataagent_preview=FabricDataAgentToolParameters(
+                    project_connections=[
+                        ToolProjectConnection(
+                            project_connection_id=fabric_conn.id
+                        )
+                    ]
+                )
+            )
+        ],
+    ),
+)
+```
+
+> [!NOTE]
+> Foundry Agent Service integration with Fabric Data Agents is in **preview**. The API surface, tool naming, and constraints may change before GA. Python, C#, Java, and REST are all supported.
 
 ---
 
@@ -1264,7 +1359,7 @@ Use the following **30 test questions** organized by difficulty. For each questi
 
 ---
 
-### Known Limitations (Preview)
+### Known Limitations
 
 | Limitation | Detail | Impact |
 |-----------|--------|--------|
@@ -1273,6 +1368,11 @@ Use the following **30 test questions** organized by difficulty. For each questi
 | **Limited non-English support** | Best results are in English; other languages may produce lower quality or incorrect queries | International deployments should plan for English-first agent interactions |
 | **Response row limits** | Large result sets may be truncated; agents have upper bounds on rows returned | Complex analytical queries with many rows should use direct SQL/KQL instead |
 | **SQL/DAX/KQL generation only** | Does not generate code for other query languages or arbitrary operations | Agent scope is limited to supported query languages |
+| **Capacity region matching** | Data Agent workspace and source data workspace must be in the same capacity region | Cross-region queries will fail; verify region alignment during setup |
+| **Max 5 data sources** | A single Data Agent can connect to up to 5 data sources simultaneously | For broader coverage, create multiple domain-specific agents |
+
+> [!TIP]
+> **English-first recommendation:** Even when using a Japanese (or other non-English) Fabric UI, formulate your **questions to the Data Agent in English** for the most reliable and accurate results. The AI generates SQL/DAX/KQL from the question text, and English produces the most consistent query generation.
 
 ---
 
@@ -1318,6 +1418,8 @@ In **[Module 05: Skills for Fabric](05-skills-for-fabric.md)**, you'll learn how
 | AI instructions for Data Agents | [https://learn.microsoft.com/en-us/fabric/data-science/ai-instructions-data-agent](https://learn.microsoft.com/en-us/fabric/data-science/ai-instructions-data-agent) |
 | Fabric REST API reference | [https://learn.microsoft.com/en-us/rest/api/fabric/](https://learn.microsoft.com/en-us/rest/api/fabric/) |
 | Microsoft Copilot Studio | [https://learn.microsoft.com/en-us/microsoft-copilot-studio/](https://learn.microsoft.com/en-us/microsoft-copilot-studio/) |
+| Fabric Data Agent SDK (notebooks) | `fabric-data-agent-sdk` — for code-first agent development inside Fabric notebooks |
+| Fabric Data Agent Client (external) | `fabric_data_agent_client` — standalone client for calling Data Agents from outside Fabric |
 
 ### Community and Blog Posts
 

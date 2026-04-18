@@ -482,7 +482,7 @@ Microsoft provides **two distinct MCP servers** for Fabric, each optimized for d
 {
   "servers": {
     "fabric-core": {
-      "type": "sse",
+      "type": "http",
       "url": "https://api.fabric.microsoft.com/v1/mcp/core",
       "headers": {
         "Authorization": "Bearer ${env:FABRIC_TOKEN}"
@@ -515,6 +515,131 @@ Microsoft provides **two distinct MCP servers** for Fabric, each optimized for d
 
 > [!TIP]
 > For comprehensive Fabric development workflows, **use both servers simultaneously**. Core handles cloud-side workspace management while Pro-Dev handles local development tasks. GitHub Copilot can route requests to the appropriate server automatically based on the operation type.
+
+### 3.1.2 Remote Power BI MCP Server
+
+The **remote Power BI MCP Server** provides direct access to **Power BI semantic models** from any MCP-compatible client. Unlike Core and Pro-Dev which focus on workspace management and development, the Power BI MCP server is optimized for **analytical queries and DAX execution** against semantic models.
+
+| Attribute | Detail |
+|-----------|--------|
+| **Endpoint** | `https://api.fabric.microsoft.com/v1/mcp/powerbi` |
+| **Hosting** | Cloud-hosted by Microsoft (remote MCP) |
+| **Primary Use** | Query semantic models, execute DAX, explore measures and dimensions |
+| **Authentication** | Entra ID; tenant admin must enable remote MCP; user needs **Build** permissions on the semantic model |
+| **Status** | Preview |
+
+**Configuration example:**
+```json
+{
+  "servers": {
+    "powerbi-remote": {
+      "type": "http",
+      "url": "https://api.fabric.microsoft.com/v1/mcp/powerbi"
+    }
+  }
+}
+```
+
+**Example prompts:**
+- *"Show me total revenue by region for Q4 2025"*
+- *"What are the top 10 customers by lifetime value?"*
+- *"Execute this DAX: EVALUATE SUMMARIZECOLUMNS(...)"*
+
+> [!IMPORTANT]
+> The remote Power BI MCP server requires **tenant admin enablement** and the user must have **Build permissions** on the target semantic model. This is different from the Data Agent MCP, which uses Read-based access.
+
+### 3.1.3 GraphQL Local MCP Server
+
+The **GraphQL local MCP Server** enables GitHub Copilot to query Fabric data through the **Fabric API for GraphQL** using natural language. This is the most API-first approach to conversational queries against Fabric data.
+
+| Attribute | Detail |
+|-----------|--------|
+| **Hosting** | Local Node.js process on the developer's machine |
+| **Primary Use** | Natural language → GraphQL queries against Fabric Warehouse, SQL Database, or Lakehouse |
+| **Authentication** | Service principal; workspace admin must **enable introspection** on the GraphQL API |
+| **Tutorial** | Official Microsoft Learn tutorial available |
+| **Status** | Preview |
+
+**How it works:**
+1. Workspace admin creates a **Fabric API for GraphQL** item and enables introspection
+2. Developer sets up a **service principal** with access to the GraphQL endpoint
+3. Developer runs a local Node.js MCP server that wraps the GraphQL API
+4. GitHub Copilot connects to the local MCP server and translates natural language to GraphQL
+
+**Configuration example:**
+```json
+{
+  "servers": {
+    "fabric-graphql": {
+      "type": "http",
+      "url": "http://localhost:3000/mcp"
+    }
+  }
+}
+```
+
+**Example:** Ask Copilot *"Show me all sales from last quarter"* — it introspects the GraphQL schema, generates the appropriate query, and returns structured results.
+
+> [!NOTE]
+> GraphQL introspection is **disabled by default**. A workspace admin must explicitly enable it for each GraphQL API item. The local MCP server requires Node.js 18+ and a configured service principal.
+
+### 3.1.4 Additional Fabric MCP Surfaces
+
+Beyond the four primary MCP servers, Microsoft also provides:
+
+| MCP Surface | Description | Status |
+|------------|-------------|--------|
+| **Data Agent MCP** | Exposes a Fabric Data Agent as an MCP tool for business-grounded Q&A (see Module 04) | Preview |
+| **Data Factory MCP** | Natural language to create, test, and deploy Dataflow Gen2 | Preview |
+| **OneLake MCP tools** | 19 commands for workspace discovery, file operations, and table operations | Preview |
+| **Activator remote MCP** | Trigger alerts and monitoring rules from AI assistants | Preview |
+
+### 3.1.5 Complete Multi-Server Configuration
+
+In practice, you use **multiple MCP servers simultaneously**. GitHub Copilot routes requests to the appropriate server based on context. Here is a complete configuration combining all primary surfaces:
+
+```json
+{
+  "servers": {
+    "fabric-core": {
+      "type": "http",
+      "url": "https://api.fabric.microsoft.com/v1/mcp/core"
+    },
+    "powerbi-remote": {
+      "type": "http",
+      "url": "https://api.fabric.microsoft.com/v1/mcp/powerbi"
+    },
+    "fabric-graphql": {
+      "type": "http",
+      "url": "http://localhost:3000/mcp"
+    },
+    "sales-data-agent": {
+      "type": "http",
+      "url": "<copy-from-data-agent-settings-mcp-tab>"
+    }
+  }
+}
+```
+
+> [!NOTE]
+> The Data Agent MCP URL is **not a fixed public endpoint**. You must copy it from the Data Agent's settings page (MCP tab) in the Fabric Portal. Each Data Agent has its own unique MCP URL.
+
+### 3.1.6 Authentication and Permissions by Surface
+
+Each MCP server has **different authentication and authorization requirements**. This is critical for workshop setup and enterprise deployment:
+
+| MCP Surface | Auth Method | Key Requirements | Permission Model |
+|------------|------------|-----------------|-----------------|
+| **Core MCP** | Entra ID + OAuth 2.0 | RBAC roles, audit logs enabled | User's Fabric workspace roles |
+| **Pro-Dev MCP** | Local process (npm) | Fabric VS Code extension signed in | User's Fabric permissions |
+| **Remote Power BI MCP** | Entra ID | Tenant admin enables remote MCP | **Build** permissions on semantic model |
+| **GraphQL Local MCP** | Service principal | Workspace admin enables introspection | Service principal access to GraphQL API |
+| **Data Agent MCP** | Entra ID (user auth only) | Data Agent published and MCP enabled | User identity — **service principal NOT supported** |
+| **Foundry Fabric Tool** | Entra ID | **Same tenant** required | User auth — service principal not supported |
+| **Copilot Studio** | Entra ID | **Same tenant**; user auth or agent author auth | Connected agent authentication mode |
+
+> [!WARNING]
+> **Service principals are NOT supported for Data Agent MCP connections.** All Data Agent MCP queries run under the calling user's identity. This means Row-Level Security (RLS) and Column-Level Security (CLS) are enforced per user, but it also means service-to-service automation scenarios require different approaches (e.g., Foundry Agent Service or direct API calls).
 
 ### 3.2 IQ Series MCP (Foundry IQ Knowledge Base)
 

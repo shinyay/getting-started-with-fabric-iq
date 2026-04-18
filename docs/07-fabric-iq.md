@@ -665,6 +665,9 @@ For questions involving **one or two hops** (e.g., "Which customers placed order
 > [!NOTE]
 > Graph in Microsoft Fabric is in **public preview**. Evaluate it for exploratory analysis and pilot projects, but plan for potential changes before relying on it in production.
 
+> [!NOTE]
+> **NL2GQL is a sign-up preview feature** — it is not automatically available to all tenants. GA timeline, supported languages, and stable API surface have not been publicly confirmed. For workshop demos, it is safer to use **Data Agent with Ontology source** (which internally uses Graph) rather than relying on direct NL2GQL access.
+
 ---
 
 ## 7. Plan — Enterprise Planning in Fabric
@@ -1167,7 +1170,66 @@ As the **single source of truth** for business definitions, the ontology must be
 
 ---
 
-## 13. Current Status and Limitations
+## 13. Implementation Reality: Using Fabric IQ from GitHub Copilot
+
+Understanding the **actual implementation paths** available today is critical for planning workshops, demos, and production deployments. This section provides an evidence-based assessment based on official Microsoft Learn documentation and public resources as of April 2026.
+
+### The Key Insight
+
+The most important finding is that **the closest path from GitHub Copilot to Fabric IQ is through the Data Agent MCP**, not through direct Ontology or Graph access:
+
+```
+GitHub Copilot Agent Mode
+  → Data Agent MCP Server
+    → Fabric Data Agent (GA since March 2026)
+      → Ontology / Graph / Lakehouse / Warehouse / Semantic Model
+```
+
+This means GitHub Copilot doesn't directly "see" the Ontology or Graph — it talks to a Data Agent, and the Data Agent uses the Ontology and Graph internally to understand business context and generate queries.
+
+### Evidence-Based Implementation Matrix
+
+| Component | GitHub Copilot Access | Shortest Reproducible Path | Status |
+|-----------|----------------------|---------------------------|--------|
+| **Data Agent** | ✅ Confirmed | VS Code → Data Agent MCP → Data Agent | Official Learn guide with VS Code Agent Mode |
+| **Ontology** | ⚠️ Partial | VS Code → Data Agent MCP → Ontology (as source) | Ontology is a Data Agent source; no direct Copilot-to-Ontology path |
+| **Graph** | 🔬 Exploratory | Custom MCP → Graph GQL API | GQL/NL2GQL APIs exist but no official Copilot sample |
+| **Plan** | ❌ Unconfirmed | No public API / MCP / sample found | Preview constraints and region info only |
+| **Core MCP** | ✅ Confirmed | VS Code → Core MCP Server | Official quickstart |
+| **Pro-Dev MCP** | ✅ Confirmed | VS Code → Pro-Dev MCP Server | Official quickstart |
+| **Remote Power BI MCP** | ✅ Confirmed | VS Code → Remote Power BI MCP | Official Learn guide |
+| **GraphQL Local MCP** | ✅ Confirmed | VS Code → Local GraphQL MCP → Fabric GraphQL API | Official tutorial |
+
+### Recommended Implementation Order
+
+Based on the evidence, the safest implementation order for workshops and production pilots is:
+
+| Phase | What to Implement | Why |
+|:-----:|-------------------|-----|
+| **1** | Ontology + Data Agent + VS Code Agent Mode (via Data Agent MCP) | This is the most officially documented and reproducible path to Fabric IQ from GitHub Copilot |
+| **2** | Core MCP + Pro-Dev MCP + Remote Power BI MCP + GraphQL Local MCP | These add workspace management, development workflows, semantic model access, and API-first queries |
+| **3** | Copilot Studio connected agent + Foundry Agent Service | These add runtime deployment surfaces for end users (Teams, M365, custom apps) |
+
+> [!WARNING]
+> **Graph direct access** and **Plan** should be treated as **exploratory/experimental tracks**, not primary demo paths. Graph has GQL/NL2GQL APIs but no official GitHub Copilot integration sample. Plan has no public API or MCP surface yet.
+
+### Tenant Governance Requirements
+
+Fabric IQ features — especially Ontology, Data Agents, and Graph — require specific **tenant settings** to be enabled:
+
+| Setting | Why It's Needed | What Happens Without It |
+|---------|----------------|------------------------|
+| **"Data sent to Azure OpenAI can be processed outside your capacity's geographic region"** | Ontology, Data Agent, and related AI features may send data to Azure OpenAI endpoints outside your region | `403 Forbidden - Disallowed` error when using Data Agents or Ontology features |
+| **"Data sent to Azure OpenAI can be stored outside your capacity's geographic region"** | Some AI processing requires temporary data storage | Similar 403 errors on AI-powered features |
+| **Data Agent tenant setting** | Enables the Data Agent feature for users | Data Agent option not visible in workspace |
+| **Graph tenant setting** | Enables Graph preview features | Graph features not available |
+
+> [!IMPORTANT]
+> **Fabric IQ evaluation should always be planned alongside tenant governance review.** These settings affect data residency and compliance, so involve your tenant admin and data governance team before enabling them.
+
+---
+
+## 14. Current Status and Limitations
 
 As of 2025, Fabric IQ is in **public preview**. Understanding what's available now versus what's coming is important for planning.
 
@@ -1217,7 +1279,7 @@ As of 2025, Fabric IQ is in **public preview**. Understanding what's available n
 
 ---
 
-## 14. Hands-On Exercises
+## 15. Hands-On Exercises
 
 ### Exercise 1: Read the Fabric IQ Documentation
 
@@ -1268,6 +1330,27 @@ As of 2025, Fabric IQ is in **public preview**. Understanding what's available n
 - How did the auto-generation from the semantic model save time?
 - Were there any entities or relationships that the system missed?
 - How would you modify the ontology for your own organization's data?
+
+#### Official Sample Dataset: Lakeshore Retail
+
+Microsoft provides the **Lakeshore Retail** sample dataset for Fabric IQ tutorials. This dataset includes:
+
+| File | Description | Key Columns |
+|------|-------------|-------------|
+| `DimStore.csv` | Store locations and attributes | StoreId, StoreName, Region, City |
+| `DimProducts.csv` | Product catalog | ProductId, ProductName, Category, Price |
+| `FactSales.csv` | Sales transactions | SalesId, StoreId, ProductId, DateKey, Revenue, Units |
+| `Freezer.csv` | Freezer equipment per store | FreezerId, StoreId, Model, InstallDate |
+| `FreezerTelemetry.csv` | Real-time temperature readings | FreezerId, Timestamp, Temperature, Humidity |
+
+This dataset is used in the official **Ontology tutorial** to demonstrate:
+- Building an Ontology from sales and telemetry data
+- Creating Graph relationships between stores, products, and freezers
+- Building a Data Agent grounded in the Ontology
+- Cross-domain reasoning (e.g., correlating freezer temperature with sales performance)
+
+> [!TIP]
+> Start with the Lakeshore Retail dataset for your first Fabric IQ exploration. It's small enough to set up quickly but rich enough to demonstrate Ontology, Graph, and Data Agent capabilities together.
 
 ---
 
@@ -1331,7 +1414,7 @@ As of 2025, Fabric IQ is in **public preview**. Understanding what's available n
 
 ---
 
-## 15. Key Takeaways
+## 16. Key Takeaways
 
 After completing this module, you should understand:
 
@@ -1350,7 +1433,7 @@ After completing this module, you should understand:
 
 ---
 
-## 16. What's Next?
+## 17. What's Next?
 
 In **Module 08: IQ Series Learning Path**, we will explore:
 
@@ -1362,7 +1445,7 @@ In **Module 08: IQ Series Learning Path**, we will explore:
 
 ---
 
-## 17. Resources
+## 18. Resources
 
 ### Official Documentation
 

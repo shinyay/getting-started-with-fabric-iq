@@ -2322,7 +2322,112 @@ This section provides a comprehensive reference of all Fabric IQ and related tec
 
 ---
 
-## 21. Key Takeaways
+## 21. Implementation Guidance: From Evidence to Action
+
+This section provides **evidence-based guidance** for implementing Fabric IQ solutions, based on analysis of official Microsoft documentation, public tutorials, and reproducible implementation paths as of April 2026.
+
+### 21.1 Evidence-Based Implementation Matrix
+
+Not all Fabric IQ components have the same level of GitHub Copilot integration maturity. This matrix helps you plan which components to use in production vs. exploratory tracks:
+
+| Component | GitHub Copilot Integration | Official Docs/Tutorial | Reproducibility | Recommendation |
+|-----------|---------------------------|----------------------|-----------------|---------------|
+| **Data Agent (via MCP)** | ✅ Confirmed — official VS Code Agent Mode guide | Yes — Learn quickstart | High | **Start here** — primary path to Fabric IQ from Copilot |
+| **Core MCP Server** | ✅ Confirmed — official quickstart | Yes — Learn quickstart | High | Use for workspace/item management |
+| **Pro-Dev MCP Server** | ✅ Confirmed — official quickstart | Yes — Learn quickstart | High | Use for local development workflows |
+| **Remote Power BI MCP** | ✅ Confirmed — official guide | Yes — Learn guide | High | Use for semantic model queries |
+| **GraphQL Local MCP** | ✅ Confirmed — official tutorial | Yes — Learn tutorial | High (requires Node.js setup) | Use for API-first conversational queries |
+| **Ontology (via Data Agent)** | ⚠️ Partial — no direct Copilot access | Yes (as Data Agent source) | Medium | Use through Data Agent, not directly |
+| **Graph (direct)** | 🔬 Exploratory — no official sample | GQL/NL2GQL docs exist | Low | Custom MCP required; treat as experimental |
+| **Plan** | ❌ Unconfirmed — no API/MCP/sample | Preview docs only | None | Monitor for public API/MCP surface |
+
+### 21.2 Recommended Three-Phase Implementation
+
+| Phase | Focus | Components | Risk Level |
+|:-----:|-------|-----------|:----------:|
+| **Phase 1: Foundation** | Business-grounded Q&A from VS Code | Ontology → Data Agent → Data Agent MCP → VS Code Agent Mode | Low |
+| **Phase 2: Developer Surfaces** | Full Fabric development from Copilot | Core MCP + Pro-Dev MCP + Remote Power BI MCP + GraphQL Local MCP | Low–Medium |
+| **Phase 3: Runtime Deployment** | End-user agent surfaces | Copilot Studio (connected agent) + Foundry Agent Service (Fabric tool) | Medium |
+
+**Phase 1** gives you the strongest connection to Fabric IQ semantics. **Phase 2** adds development productivity. **Phase 3** extends to end users. Each phase builds on the previous one but can be implemented independently.
+
+### 21.3 Verification Experiments
+
+Before presenting demos or deploying to production, run these verification experiments to validate your implementation:
+
+| # | Experiment | What It Validates | Method | Pass Criteria |
+|:-:|-----------|------------------|--------|--------------|
+| 1 | **NL→Query accuracy** | Ontology/Graph grounding produces correct answers | Prepare 20–30 English questions; compare Data Agent answers vs hand-written SQL/DAX/KQL baseline | Aggregate values match exactly; entity set agreement ≥85% |
+| 2 | **Copilot-driven item creation** | Core/Pro-Dev MCP creates Fabric items reliably | Create lakehouse, notebook, SQL DB via natural language; verify item definitions and audit logs | Generated items are redeployable; audit logs show expected operations |
+| 3 | **Ontology source routing** | Data Agent routes to correct source (ontology vs semantic model vs KQL) | Mix revenue, telemetry, and cross-domain questions; check diagnostic logs for source selection | Correct source selected ≥80% of the time |
+| 4 | **Foundry agent chaining** | Fabric tool works in multi-agent orchestration | Attach Fabric tool + another tool to Foundry agent; verify traces | Fabric tool called only for data questions; identity passthrough preserved |
+| 5 | **Copilot Studio auth modes** | User auth vs agent author auth affect data boundaries correctly | Connect same Data Agent with both auth modes; test RLS/CLS-protected queries | User auth enforces per-user boundaries; author auth uses designer's permissions |
+| 6 | **Plan API surface scan** | Track when Plan becomes accessible from Copilot | Periodically check Learn/GitHub/release notes for API/MCP/sample | Until public surface appears, keep Plan in human-in-the-loop mode |
+
+> [!TIP]
+> **Start with experiments 1–3** — these validate the core Fabric IQ experience. Experiments 4–5 validate runtime deployment surfaces. Experiment 6 is an ongoing monitoring task.
+
+### 21.4 Workshop Implementation Recipes
+
+The following three recipes are ordered by **reproducibility and risk level** for workshop/demo environments. All require **F2+ or P1+ paid capacity**, relevant tenant settings enabled, and questions in English for best results.
+
+#### Recipe 1: Sales Intelligence (Low Risk)
+
+| Aspect | Detail |
+|--------|--------|
+| **Artifacts** | Semantic model, optional Ontology, Data Agent, Data Agent MCP, Remote Power BI MCP |
+| **Minimum schema** | `FactSales(SalesId, DateKey, ProductId, CustomerId, RegionId, RevenueUSD, Units)` + dimension tables |
+| **Estimated setup** | 0.5–1 day |
+| **Primary risk** | Semantic model permission differences between MCP surfaces |
+| **Success criterion** | Same question to Data Agent MCP and Power BI MCP produces consistent answers |
+
+```
+User → GitHub Copilot Agent Mode
+  → Data Agent MCP → Data Agent → Ontology → Semantic Model / Warehouse
+  → Power BI MCP → Semantic Model (comparison verification)
+```
+
+#### Recipe 2: Cold Chain / Supply Chain (Medium Risk)
+
+| Aspect | Detail |
+|--------|--------|
+| **Artifacts** | Lakehouse, Eventhouse, Ontology, Graph preview, Data Agent, optional Activator MCP |
+| **Sample data** | Lakeshore Retail: `DimStore`, `DimProducts`, `FactSales`, `Freezer`, `FreezerTelemetry` |
+| **Estimated setup** | 1–2 days |
+| **Primary risk** | Preview dependencies (Graph, cross-geo tenant settings, manual Ontology refresh) |
+| **Success criterion** | Cross-domain queries (store ↔ freezer ↔ sales) return correct correlated results |
+
+```
+User → GitHub Copilot Agent Mode
+  → Data Agent MCP → Data Agent → Ontology → Graph (relationships) / Eventhouse (telemetry) / Lakehouse (sales)
+  → (Optional) Activator MCP → Create monitoring alerts
+```
+
+> [!WARNING]
+> Rehearse the **analysis** and **alerting** parts separately. Ontology upstream changes require **manual refresh**, and Graph preview with cross-geo settings can introduce latency or failures.
+
+#### Recipe 3: Dev Workflow with Copilot (Low Risk)
+
+| Aspect | Detail |
+|--------|--------|
+| **Artifacts** | Fabric VS Code extension, Core MCP, Pro-Dev MCP, GraphQL local MCP, optional Skills for Fabric |
+| **Minimum data** | `Customers` / `Orders` / `Products` — minimal lakehouse |
+| **Estimated setup** | 0.5–1 day |
+| **Primary risk** | Local Node.js setup, GraphQL introspection must be explicitly enabled, service principal config |
+| **Success criterion** | Can list workspaces, create items, and run conversational GraphQL queries from Copilot |
+
+```
+User → GitHub Copilot Agent Mode
+  → Core MCP → list/create workspaces and items
+  → Pro-Dev MCP → generate configs and item definitions
+  → GraphQL local MCP → introspect schema and query data
+```
+
+This recipe avoids Ontology/Plan preview dependencies entirely, making it the safest "GitHub Copilot + Fabric" demo.
+
+---
+
+## 22. Key Takeaways
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -2376,7 +2481,7 @@ This section provides a comprehensive reference of all Fabric IQ and related tec
 
 ---
 
-## 22. What's Next?
+## 23. What's Next?
 
 You now understand how all the pieces fit together — the architecture, the decision framework, the integration patterns, and the pitfalls to avoid.
 
@@ -2399,7 +2504,7 @@ Module 09 (Architecture & Patterns)  ──→  Module 10 (Hands-On Labs)
 
 ---
 
-## 23. Resources
+## 24. Resources
 
 ### Official Documentation
 

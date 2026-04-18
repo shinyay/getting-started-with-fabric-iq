@@ -1054,26 +1054,47 @@ Check that the MCP configuration file was created:
 cat .vscode/mcp.json
 ```
 
-Expected structure:
+Expected structure (complete multi-server configuration):
 
 ```json
 {
   "servers": {
-    "fabric": {
-      "type": "stdio",
-      "command": "node",
-      "args": ["path/to/fabric-mcp-server/index.js"],
-      "env": {
-        "FABRIC_WORKSPACE_ID": "your-workspace-id",
-        "FABRIC_ENDPOINT": "your-endpoint.datawarehouse.fabric.microsoft.com"
-      }
+    "fabric-core": {
+      "type": "http",
+      "url": "https://api.fabric.microsoft.com/v1/mcp/core"
+    },
+    "powerbi-remote": {
+      "type": "http",
+      "url": "https://api.fabric.microsoft.com/v1/mcp/powerbi"
+    },
+    "fabric-graphql": {
+      "type": "http",
+      "url": "http://localhost:3000/mcp"
+    },
+    "my-data-agent": {
+      "type": "http",
+      "url": "<copy-from-data-agent-settings-mcp-tab>"
     }
   }
 }
 ```
 
 > [!NOTE]
-> If the script doesn't create this file, you can create it manually. Get your Workspace ID from the Fabric portal URL: `app.fabric.microsoft.com/groups/{WORKSPACE_ID}/...`
+> You don't need all servers at once. **Start with `fabric-core`** for workspace management, then add others as needed. The Data Agent MCP URL must be copied from the agent's settings page (MCP tab) in the Fabric Portal — it is unique per agent. See **Module 06** for the full auth/permissions matrix per MCP surface.
+
+#### Lakeshore Retail Sample Data (Optional)
+
+For Fabric IQ exploration, Microsoft provides the **Lakeshore Retail** sample dataset used in the official Ontology tutorial:
+
+| File | Description |
+|------|-------------|
+| `DimStore.csv` | Store locations and attributes |
+| `DimProducts.csv` | Product catalog |
+| `FactSales.csv` | Sales transactions |
+| `Freezer.csv` | Freezer equipment per store |
+| `FreezerTelemetry.csv` | Real-time temperature readings |
+
+This dataset enables cross-domain reasoning — correlating sales performance with freezer telemetry through an Ontology and Graph. See **Module 07** for the full Fabric IQ walkthrough.
 
 ### 9.3 Enable MCP Tools in VS Code
 
