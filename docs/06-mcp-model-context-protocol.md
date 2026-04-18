@@ -455,6 +455,67 @@ Once the server is registered:
 5. These tools appear in the AI assistant's context — for Copilot, they show as available tools in Agent Mode
 6. When you ask a Fabric-related question, the AI can call these tools automatically
 
+#### Fabric MCP Servers: Core vs Pro-Dev
+
+Microsoft provides **two distinct MCP servers** for Fabric, each optimized for different workflows:
+
+| Aspect | Core MCP Server | Pro-Dev MCP Server |
+|---|---|---|
+| **Hosting** | Cloud-hosted by Microsoft | Local development server |
+| **Endpoint** | `https://api.fabric.microsoft.com/v1/mcp/core` | Local process (configured per project) |
+| **Primary Use** | Workspace and item management, permission operations | Local development, file system operations, OneLake access |
+| **Target User** | Workspace admins, solution architects | Developers, data engineers |
+| **Operations** | List/create/manage workspaces, items, permissions | Local file operations, OneLake read/write, dev workflows |
+| **Setup** | Add URL to MCP client configuration | Install and run local server process |
+| **Status** | Preview | Preview |
+
+**Core MCP Server — Cloud Operations:**
+- Cloud-hosted at `https://api.fabric.microsoft.com/v1/mcp/core`
+- Operations: workspace listing, item creation, permission management, capacity operations
+- Recommended MCP client: VS Code with GitHub Copilot (as per Microsoft quick start)
+- Use when: you need to manage Fabric resources from your AI assistant
+- Example: "List all workspaces I have access to", "Create a new Lakehouse called SalesData in my dev workspace"
+
+**Configuration example (VS Code `.vscode/mcp.json`):**
+
+```json
+{
+  "servers": {
+    "fabric-core": {
+      "type": "sse",
+      "url": "https://api.fabric.microsoft.com/v1/mcp/core",
+      "headers": {
+        "Authorization": "Bearer ${env:FABRIC_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+**Pro-Dev MCP Server — Local Development:**
+- Runs as a local process on the developer's machine
+- Operations: local file system access, OneLake file operations, development workflow automation
+- Use when: building solutions locally, working with Fabric item definitions, generating code/notebooks
+- Example: "Read the notebook definition from my local repo", "Upload this CSV to my OneLake lakehouse"
+
+**When to Use Which:**
+
+| Scenario | Recommended Server |
+|---|---|
+| Managing Fabric workspaces and items | **Core** |
+| Creating/modifying Fabric item definitions locally | **Pro-Dev** |
+| Setting permissions and access control | **Core** |
+| Working with local files and OneLake | **Pro-Dev** |
+| Workshop: "list my workspaces, create a Lakehouse" | **Core** |
+| Workshop: "generate a notebook, upload sample data" | **Pro-Dev** |
+| Building demos with Copilot Agent Mode | **Both** (Core for Fabric ops, Pro-Dev for local files) |
+
+> [!NOTE]
+> Both Fabric MCP Servers are currently in **preview**. Configuration formats, available operations, and feature sets may change before general availability. Always refer to the [official documentation](https://learn.microsoft.com/en-us/fabric/) for the latest setup instructions.
+
+> [!TIP]
+> For comprehensive Fabric development workflows, **use both servers simultaneously**. Core handles cloud-side workspace management while Pro-Dev handles local development tasks. GitHub Copilot can route requests to the appropriate server automatically based on the operation type.
+
 ### 3.2 IQ Series MCP (Foundry IQ Knowledge Base)
 
 The **microsoft/iq-series** repository uses MCP to connect GitHub Copilot Chat to deployed Azure AI Search knowledge bases (Foundry IQ). This enables developers to query organizational knowledge directly from their IDE.

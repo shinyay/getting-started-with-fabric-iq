@@ -68,16 +68,16 @@ Follow the phases in order. Each builds on the previous one.
 | 01 | [Microsoft Fabric Overview](docs/01-microsoft-fabric-overview.md) | OneLake, lakehouses, warehouses, data pipelines, Spark, real-time analytics | 45 min |
 | 02 | [Copilot in Fabric](docs/02-copilot-in-fabric.md) | Portal-native Copilot, natural-language queries, DAX generation, report building | 30 min |
 | 03 | [GitHub Copilot for Fabric](docs/03-github-copilot-for-fabric.md) | Agent Mode, VS Code integration, notebook development, Fabric REST APIs | 40 min |
-| 04 | [Fabric Data Agents](docs/04-fabric-data-agents.md) | Custom AI agents, Fabric Agent Builder, agent lifecycle, real-time data access | 35 min |
+| 04 | [Fabric Data Agents](docs/04-fabric-data-agents.md) | Custom AI agents, Fabric Agent Builder, MCP Server exposure, Ontology integration, limitations | 35 min |
 | 05 | [Skills for Fabric](docs/05-skills-for-fabric.md) | Agent skills, `@fabric` skill, production-ready integrations, skill authoring | 40 min |
-| 06 | [MCP – Model Context Protocol](docs/06-mcp-model-context-protocol.md) | MCP architecture, Fabric MCP server, tool definitions, universal AI protocol | 45 min |
-| 07 | [Fabric IQ](docs/07-fabric-iq.md) | Semantic intelligence, IQ engine, metadata enrichment, business context layer | 35 min |
+| 06 | [MCP – Model Context Protocol](docs/06-mcp-model-context-protocol.md) | MCP architecture, Core vs Pro-Dev MCP servers, tool definitions, universal AI protocol | 45 min |
+| 07 | [Fabric IQ](docs/07-fabric-iq.md) | Ontology, Graph, Plan (EPM/CPM), Data Binding, Activator integration, agents | 45 min |
 | 08 | [IQ Series Learning Path](docs/08-iq-series-learning-path.md) | Deep dives, IQ series modules, advanced IQ patterns, community resources | 30 min |
-| 09 | [Architecture & Patterns](docs/09-architecture-and-patterns.md) | Reference architectures, integration patterns, security, best practices | 45 min |
+| 09 | [Architecture & Patterns](docs/09-architecture-and-patterns.md) | 7 architecture patterns, case studies (LSEG, Eastman, NTT DATA), 18 use cases, workshop design | 60 min |
 | 10 | [Hands-On Getting Started](docs/10-hands-on-getting-started.md) | Step-by-step labs, exercises, sample projects, end-to-end walkthroughs | 60 min |
 
 > [!TIP]
-> **Total estimated time: ~6.5 hours.** You don't have to complete everything in one sitting — each module is self-contained. Start with Phase 1 and progress at your own pace.
+> **Total estimated time: ~7 hours.** You don't have to complete everything in one sitting — each module is self-contained. Start with Phase 1 and progress at your own pace.
 
 ---
 

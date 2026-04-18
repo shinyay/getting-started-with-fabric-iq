@@ -1952,7 +1952,377 @@ jobs:
 
 ---
 
-## 16. Key Takeaways
+## 16. Fabric IQ Architecture Patterns
+
+The following patterns illustrate how **Fabric IQ** capabilities — Ontology, Graph, Data Agent, Plan, and Operations Agent — combine with the broader Fabric and Azure AI ecosystem to address specific enterprise scenarios.
+
+### 16.1 Pattern 1: Ontology-grounded Analytics Agent
+
+**Purpose:** Enable querying data using business concepts rather than table/column names.
+
+By grounding a Data Agent in an Ontology, users ask questions in business language and the agent translates intent into the correct tables, columns, and measures — without the user knowing the underlying schema.
+
+```
+Source Systems
+  → OneLake / Lakehouse / Warehouse
+    → Power BI Semantic Model
+      → Fabric IQ Ontology
+        → Fabric Data Agent
+          → Microsoft 365 Copilot / Copilot Studio / Teams / VS Code
+```
+
+**Example queries:**
+- "Which major customers saw revenue decline this quarter?"
+- "Which customer segments have high contract renewal risk?"
+- "Explain anomalies by sales division based on defined KPIs"
+
+**Key value:** The Ontology bridges the gap between raw data schemas and business vocabulary. When a user says "major customers," the Ontology resolves this to the correct entity type, attributes, and filter criteria — something that table-level metadata alone cannot achieve.
+
+### 16.2 Pattern 2: Graph-based Cross-domain Reasoning
+
+**Purpose:** Analyze dependencies and multi-hop impact that are hard to see with table joins.
+
+Graph in Microsoft Fabric enables traversal of complex entity relationships — supplier-to-product-to-customer chains, regulatory-to-process-to-product dependencies — that would require multiple self-joins or recursive CTEs in SQL.
+
+```
+Lakehouse / Eventhouse / Semantic Model
+  → Ontology entity types
+    → Data binding
+      → Graph in Microsoft Fabric
+        → GQL / NL2GQL / Visual Graph Query
+          → Data Agent / App / Dashboard
+```
+
+**Example queries:**
+- "Which products, shipments, and customers are affected by this supplier failure?"
+- "Which orders and SLAs are impacted by this equipment stoppage?"
+- "Which products, contracts, and customer segments relate to this regulatory change?"
+
+**Key value:** Graph queries express multi-hop reasoning naturally. Combined with Ontology for business-context node/edge definitions, this pattern unlocks impact analysis, dependency tracing, and risk propagation scenarios that are impractical with flat relational queries.
+
+### 16.3 Pattern 3: Real-time Event-to-Action Agent
+
+**Purpose:** Monitor real-time data and trigger notifications or actions when conditions are met.
+
+This pattern combines Eventhouse (streaming analytics), Ontology Rules, and Fabric Activator to create an operations agent that detects conditions and initiates automated responses.
+
+```
+IoT / App Events / Business Events
+  → Eventstream / Eventhouse
+    → Ontology time-series binding
+      → Ontology Rules + Fabric Activator
+        → Operations Agent
+          → Teams / Email / Power Automate / Fabric Pipeline / Notebook
+```
+
+**Example scenarios:**
+- **Cold chain temperature breach** → identify affected customers and alternate deliveries
+- **Payment system failure** → estimate affected facilities, reservations, revenue impact
+- **Equipment vibration anomaly** → generate maintenance ticket and recommend action
+
+**Key value:** The Operations Agent combines real-time data awareness (Eventhouse) with business-context understanding (Ontology) and automated action (Activator). This moves from "detect and notify" to "detect, understand business impact, and act."
+
+### 16.4 Pattern 4: Plan + Actuals + Forecast Intelligence
+
+**Purpose:** Handle budgets, plans, actuals, and forecasts in the same Fabric platform with AI explanations.
+
+Fabric IQ Plan brings planning capabilities (budgets, forecasts, scenarios) into the same data fabric as actuals and semantic models — enabling conversational variance analysis and what-if planning.
+
+```
+ERP / CRM / Operational Data
+  → OneLake / Semantic Model
+    → Fabric IQ Plan
+      → Planning Sheets / PowerTable / Intelligence Sheets
+        → Data Agent
+          → Forecast / Variance / What-if Analysis
+```
+
+**Example queries:**
+- "What caused this month's revenue budget miss?"
+- "Compare profit margins under a labor cost increase scenario"
+- "Explain regions with the largest plan-vs-actual gaps"
+
+**Key value:** By unifying past (actuals), present (semantic model), and future (plan/forecast) data, users get a single conversational interface for analysis that traditionally requires separate BI, planning, and forecasting tools.
+
+### 16.5 Pattern 5: Fabric IQ + Foundry Agent Service
+
+**Purpose:** Connect Fabric IQ structured business data to Azure AI Foundry multi-agent architectures.
+
+This pattern positions Fabric IQ as the **structured data intelligence layer** within a broader Foundry-orchestrated agent ecosystem — Fabric IQ provides business context and data reasoning, while Foundry handles multi-agent coordination, tool calling, and custom logic.
+
+```
+Fabric IQ Ontology / Graph / Data Agent
+  → Fabric Data Agent as MCP Server
+    → Azure AI Foundry Agent Service
+      → Custom Agent / Copilot Studio / Teams
+```
+
+**Example scenarios:**
+- **Sales agent** retrieves customer/contract/deal data from Fabric IQ, generates email drafts via Foundry
+- **Operations agent** understands business state from Fabric IQ, issues tickets via Foundry tools
+- **Risk analysis agent** combines Foundry document search with Fabric IQ structured data reasoning
+
+**Key value:** Fabric IQ provides the "business brain" (what entities exist, how they relate, what the data says) while Foundry provides the "agent body" (orchestration, tool use, multi-step reasoning). Together they create agents that are both business-aware and action-capable.
+
+### 16.6 Pattern 6: GitHub Copilot + Fabric MCP Pro-Dev Workflow
+
+**Purpose:** Accelerate Fabric solution development using GitHub Copilot with MCP.
+
+This pattern makes GitHub Copilot a "pair engineer" for building Fabric solutions — using Fabric Core MCP and Pro-Dev MCP servers to manage workspaces, items, and local development assets directly from the IDE.
+
+```
+VS Code / GitHub Copilot Agent Mode
+  → Fabric Core MCP Server
+    → Fabric Pro-Dev MCP Server
+      → Fabric REST API / OneLake / Local files
+        → Repo / Workshop / Demo Assets
+```
+
+**Example scenarios:**
+- **Build Sales Intelligence demo** — Lakehouse, Notebook, Semantic model, Data agent design with Copilot
+- **List/create/manage Fabric workspaces and items** from Copilot via natural language
+- **Generate workshop Notebooks, SQL, DAX, README, hands-on steps** with Copilot
+
+**Key value:** Instead of switching between Fabric Portal, VS Code, and documentation, developers describe what they want in natural language and Copilot handles the Fabric API calls, file generation, and scaffolding through MCP.
+
+### 16.7 Pattern 7: Fabric GraphQL / API App + Copilot
+
+**Purpose:** Access Fabric data from applications and AI assistants via GraphQL.
+
+This pattern exposes Fabric data through the GraphQL API, making it queryable by applications, agents, and AI assistants using standard GraphQL tooling.
+
+```
+Fabric Warehouse / SQL Database / Lakehouse
+  → Fabric API for GraphQL
+    → Local GraphQL MCP Server
+      → GitHub Copilot / Custom Agent
+        → Business App / Demo App
+```
+
+**Example:** Ask GitHub Copilot "Show me all sales from last quarter" and it queries Fabric Data Warehouse schema via GraphQL. Combine with Ontology for business-context-aware app and agent development.
+
+**Key value:** GraphQL provides typed, documented, permission-enforced data access — safer and more structured than raw SQL or OneLake file access. Combined with Ontology, this enables applications and agents to query data using both technical schema and business vocabulary.
+
+---
+
+## 17. Public Case Studies
+
+The following case studies illustrate how real organizations are using Fabric in production. Each includes a **Fabric IQ interpretation** — how the scenario maps to Ontology, Graph, and Agent patterns.
+
+### 17.1 LSEG: Financial Data Platform Unification
+
+**London Stock Exchange Group (LSEG)** unified their fragmented data landscape onto Microsoft Fabric:
+
+- **Scale:** Unified 30 data systems, 1,200 datasets, 33PB of data
+- **Impact:** Reduced product development timelines from years to months
+- **Architecture:** OneLake, Spark on Fabric, Purview for data quality, lineage, and governance
+- **AI integration:** Building MCP-powered data and Copilot Studio agentic workflows
+
+> **Fabric IQ interpretation:** An Ontology-based financial taxonomy covering instruments, customers, regulations, and risk models would serve as the foundation for financial industry agents. Graph relationships between instruments, counterparties, and regulatory requirements enable multi-hop impact analysis — e.g., "Which clients and products are affected by this regulatory change?"
+
+### 17.2 Valamar Riviera: Real-Time Hospitality Operations
+
+**Valamar Riviera**, a leading hospitality company, uses Fabric for real-time operational intelligence across hotel and resort operations:
+
+- **Scope:** Combined OneLake, real-time dashboards, Power BI, and AI for multi-property operations
+- **Real-time monitoring:** Check-in, payments, laundry, call center — all in real-time dashboards
+- **Business impact:** Call center revenue increased €20M after deployment
+- **AI integration:** Uses Copilot for natural language data interaction
+
+> **Fabric IQ interpretation:** An Ontology + Graph linking facilities, rooms, reservations, guests, staff, payments, equipment, and campaigns would enable an Operations agent for anomaly detection and recommended actions — e.g., "Which properties have check-in delays affecting VIP guests?" or "What's the revenue impact of this equipment failure?"
+
+### 17.3 Eastman: CRM-Embedded Sales Copilot
+
+**Eastman Chemical Company** built a unified data platform on Fabric with a CRM-embedded AI assistant:
+
+- **Architecture:** Azure Web Apps, Azure OpenAI, SQL database in Fabric, GraphQL
+- **Solution:** CRM-embedded Sales Copilot using voice/text for customer insights
+- **Impact:** Reduced sales prep time from ~4 hours to ~40 minutes
+- **Data integration:** Customer, opportunity, meeting, contract, and product data unified in Fabric
+
+> **Fabric IQ interpretation:** An Ontology for Account, Contact, Opportunity, Meeting, Contract, Inquiry, Product, and Pricing — with Graph for customer touchpoints and deal relationships — would enable a Data agent or custom agent for sales assistance. The Eastman pattern demonstrates that the combination of SQL + GraphQL + Ontology is more effective for sales agents than document-only RAG approaches.
+
+### 17.4 NTT DATA: Role-Based Workforce Intelligence
+
+**NTT DATA** built role-based workforce intelligence using Fabric data agents:
+
+- **Architecture:** Fabric data agents + Azure AI Agent Service for role-based insights
+- **Focus:** HR-focused agents for labor data, chargeability, and productivity analysis
+- **User experience:** Employees interact with real-time data conversationally
+- **Access control:** Role-based agent responses — managers see team data, individuals see their own
+
+> **Fabric IQ interpretation:** A Workforce Ontology (Employee, Role, Project, Skill, Utilization, Cost Center, Productivity) would enable a Data agent answering department- and role-specific questions — e.g., "Which teams have utilization risk next month?" or "What skills are we short on for Q4 projects?"
+
+---
+
+## 18. Fabric IQ Use Case Candidates
+
+The following table maps 18 use case candidates to industries, departments, and the specific Fabric IQ value they demonstrate. Use this as a reference for selecting demo scenarios, workshop themes, and customer engagement stories.
+
+| # | Use Case | Industry / Department | Fabric IQ Value |
+|:-:|----------|----------------------|----------------|
+| 1 | Sales Account Intelligence Agent | Sales / CRM | Unify customer, deal, contract, inquiry, meeting history for faster sales prep |
+| 2 | Customer 360 with Semantic Agent | Retail / Finance / B2B | Unified customer definition across channels with natural language analytics |
+| 3 | Supply Chain Dependency Graph | Manufacturing / Logistics | Graph-connect Order, Shipment, Supplier, Route, Sensor for impact reasoning |
+| 4 | Cold Chain Breach Intelligence | Food / Pharma / Logistics | Link temperature sensors, shipments, routes, customer impact; Operations agent for remediation |
+| 5 | Intelligent Factory / Asset Operations | Manufacturing / IoT | Ontology for equipment, sensors, lines, maintenance, quality; anomaly → maintenance action |
+| 6 | Hospitality Real-Time Operations | Hotels / Tourism | Integrate reservations, check-in, payments, facilities, staff for real-time anomaly detection |
+| 7 | Financial Planning & Variance Agent | Finance / FP&A | Plan + semantic model + actuals for conversational budget variance analysis |
+| 8 | Revenue Forecast & What-if Planning | Sales Planning / Executive | Compare actuals, pipeline, forecasts, plans on same semantic foundation |
+| 9 | Workforce Utilization Agent | HR / Professional Services | Integrate people, skills, projects, utilization, chargeability for staffing support |
+| 10 | Regulatory / Risk Impact Analysis | Finance / Insurance / Public | Graph-connect regulations, products, customers, processes, evidence for change impact |
+| 11 | Data Product Governance Copilot | Data Platform / CDO | Unify datasets, semantic models, KPIs, owners, lineage for data governance |
+| 12 | Semantic KPI Standardization | Management / BI CoE | Resolve duplicate/inconsistent KPI definitions via Ontology + semantic models |
+| 13 | Service Incident Impact Agent | IT Ops / SRE | Graph-connect services, dependencies, customers, SLAs, incidents for impact reasoning |
+| 14 | Marketing Campaign Optimization | Marketing | Integrate customers, campaigns, web events, revenue for ROI and reallocation |
+| 15 | Procurement Risk Graph | Procurement / SCM | Link suppliers, parts, regions, contracts, risk events for alternate sourcing |
+| 16 | Sustainability / ESG Intelligence | ESG / Manufacturing / Finance | Integrate emissions, equipment, products, supply chain, regulations for reporting |
+| 17 | Clinical / Healthcare Operations | Healthcare | Semantic integration of patient flow, equipment, staff, care, inventory |
+| 18 | Agent-ready Enterprise Data Hub | Enterprise-wide | Fabric IQ + Foundry IQ + Work IQ for cross-cutting structured/unstructured/collaboration agent platform |
+
+> [!TIP]
+> **Top 5 candidates most suitable for demos and workshops:** **Sales Account Intelligence**, **Supply Chain / Cold Chain**, **Financial Planning**, **Workforce Utilization**, and **Data Product Governance**. These cover diverse Fabric IQ capabilities (Ontology, Graph, Plan, Agent, Operations) and map to real case studies.
+
+---
+
+## 19. Demo Themes and Workshop Design
+
+This section provides ready-to-use demo themes, a 1-day workshop agenda, and a recommended solution priority for teams building Fabric IQ demonstrations and training materials.
+
+### 19.1 Five Demo Themes
+
+#### Demo 1: Sales Account Intelligence Agent
+
+| Aspect | Details |
+|--------|---------|
+| **Story** | Sales rep asks Copilot/Data Agent about upcoming meeting insights |
+| **Data** | Customer, Contact, Opportunity, Contract, Meeting notes, Support tickets, Product usage, Renewal date |
+| **Fabric IQ** | Customer/Opportunity/Contract Ontology, Customer relationship Graph, Power BI semantic model, Data agent, GraphQL, GitHub Copilot + Fabric MCP |
+| **Learning** | RAG alone isn't enough — combine SQL/Graph/Ontology for sales agents; understand Power BI semantic model vs Ontology roles |
+
+#### Demo 2: Cold Chain Breach / Supply Chain Impact Agent
+
+| Aspect | Details |
+|--------|---------|
+| **Story** | Temperature sensor exceeds threshold → Operations agent shows affected shipments, customers, alternate routes |
+| **Data** | Shipment, Package, Route, Sensor, Temperature telemetry, Customer, SLA, Product |
+| **Fabric IQ** | Shipment/Sensor/Customer/SLA Ontology, Eventhouse + time-series binding, Graph for impact chain, Ontology Rules + Activator, Operations agent |
+| **Learning** | "Real-time data + business semantics + action" pattern; Graph for multi-hop impact visualization |
+
+#### Demo 3: Finance Plan vs Actuals Agent
+
+| Aspect | Details |
+|--------|---------|
+| **Story** | CFO asks "What caused this month's budget variance?" in natural language |
+| **Data** | Budget, Forecast, Actual revenue, Cost, Region, Product, Headcount, Scenario assumptions |
+| **Fabric IQ** | Plan, Planning Sheets, PowerTable, Intelligence Sheets, Power BI semantic model, Data agent |
+| **Learning** | Unify past analysis with future planning in Fabric; Plan + semantic model integration |
+
+#### Demo 4: Workforce Utilization Agent
+
+| Aspect | Details |
+|--------|---------|
+| **Story** | Manager asks "Which teams have utilization risk next month?" or "What skills are short?" |
+| **Data** | Employee, Skill, Role, Project, Time entry, Chargeability, Forecast demand |
+| **Fabric IQ** | Workforce Ontology, Project/Skill Graph, Data agent, Plan for staffing forecast |
+| **Learning** | Transform HR/workforce data into role-based insights; Graph for people-project-skill relationships |
+
+#### Demo 5: Fabric IQ Development with GitHub Copilot
+
+| Aspect | Details |
+|--------|---------|
+| **Story** | Workshop participants use Copilot Agent Mode + Fabric MCP to build solutions |
+| **Data** | Sample Sales/Supply Chain/Finance data |
+| **Fabric IQ** | Core MCP Server, Pro-Dev MCP Server, GitHub Copilot in VS Code, Fabric REST API |
+| **Learning** | GitHub Copilot as "pair engineer" for Fabric; MCP-driven Fabric operations from Copilot |
+
+### 19.2 One-Day Workshop Agenda
+
+| Time | Session | Content |
+|------|---------|---------|
+| 09:30–10:00 | Overview | Fabric IQ overview: Ontology / Graph / Agent / Plan |
+| 10:00–11:00 | Lab 1 | OneLake / Lakehouse / Semantic model setup |
+| 11:00–12:00 | Lab 2 | Ontology creation: Customer / Order / Shipment / Sensor |
+| 13:00–14:00 | Lab 3 | Data binding and Graph preview |
+| 14:00–15:00 | Lab 4 | Data agent creation and natural language Q&A |
+| 15:00–16:00 | Lab 5 | Rules + Activator / Operations scenario |
+| 16:00–17:00 | Lab 6 | GitHub Copilot + Fabric MCP for automation/extension |
+| 17:00–17:30 | Wrap-up | Real-world application patterns, governance, limitations |
+
+### 19.3 Recommended Solution Priority
+
+| Priority | Solution | Reason |
+|:--------:|----------|--------|
+| 1st | Sales Account Intelligence Agent | Real case study (Eastman), CRM/Sales/Copilot/SQL/GraphQL combination is easy to explain |
+| 2nd | Cold Chain / Supply Chain Impact | Ontology + Graph + Operations agent value is most visually compelling |
+| 3rd | Finance Plan vs Actuals Agent | Plan is a new highlight; appeals to executives and finance teams |
+| 4th | Workforce Utilization Agent | NTT DATA case study tie-in; broadly applicable to professional services |
+| 5th | Data Product Governance Copilot | Fits Platform Engineering / Developer Productivity context well |
+
+---
+
+## 20. Technology Element Map
+
+This section provides a comprehensive reference of all Fabric IQ and related technology components, organized by functional area.
+
+### 20.1 Data Integration & Storage
+
+| Component | Role |
+|-----------|------|
+| OneLake | Unified enterprise data storage |
+| Lakehouse | Delta-based analytics data management |
+| Warehouse / SQL database in Fabric | SQL-based analytics and application integration |
+| Eventhouse / KQL DB | Real-time / time-series / log analytics |
+| OneLake shortcuts | Reference external data without copying |
+| Mirroring | Ingest operational data into Fabric |
+| Dataflow / Pipeline / Notebook | ETL/ELT, transformation, ML, data processing |
+
+### 20.2 Semantic & Business Context
+
+| Component | Role |
+|-----------|------|
+| Ontology | Business concepts, attributes, relationships, constraints, rules |
+| Power BI semantic model | KPIs, measures, DAX, dimensions |
+| Entity type / instance | Business object definitions and actual data |
+| Relationship | Business object connections |
+| Data binding | Connect Ontology to real data |
+| NL2Ontology | Natural language querying via business vocabulary |
+
+### 20.3 Reasoning & Graph
+
+| Component | Role |
+|-----------|------|
+| Graph in Microsoft Fabric | Node/edge relationship analysis |
+| GQL | Standard Graph Query Language |
+| NL2GQL | Natural language to Graph queries |
+| Path / Centrality / Community | Path finding, key node identification, community analysis |
+| Dependency graph | Impact analysis, dependency chains, risk propagation |
+
+### 20.4 Agent & Action
+
+| Component | Role |
+|-----------|------|
+| Fabric data agent | Natural language Q&A, SQL/DAX/KQL generation |
+| Operations agent | Real-time monitoring, recommendations, actions |
+| Fabric Activator | Condition detection, notifications, Power Automate / Teams / Email / Pipeline integration |
+| Azure AI Foundry Agent Service | Custom / multi-agent orchestration |
+| Microsoft Copilot Studio | Business Copilot / Agent publishing |
+| Microsoft 365 Copilot | User touchpoint embedded in work workflows |
+
+### 20.5 Development & DevOps & GitHub Copilot
+
+| Component | Role |
+|-----------|------|
+| GitHub Copilot in VS Code | Fabric solution development assistance |
+| Fabric Core MCP Server | Fabric API operations, workspace/item/permission management |
+| Fabric Pro-Dev MCP Server | Local development, file system, OneLake operations |
+| Fabric Git integration | Version control for Fabric items |
+| Deployment pipelines | Dev/Test/Prod promotion |
+| REST API / GraphQL API | Automation and app integration |
+
+---
+
+## 21. Key Takeaways
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -1993,12 +2363,20 @@ jobs:
 │     Don't build in the portal. Don't skip Git. Don't over-          │
 │     provision. Don't ignore security. Don't build mega-agents.      │
 │                                                                      │
+│  9. FABRIC IQ PATTERNS ARE COMPOSABLE                                │
+│     Ontology + Graph + Agent + Plan + Activator combine into        │
+│     end-to-end solutions. Start with one, layer progressively.      │
+│                                                                      │
+│  10. REAL CASE STUDIES VALIDATE THE APPROACH                         │
+│      LSEG, Valamar, Eastman, NTT DATA show production viability.    │
+│      Map your use case to proven patterns before building.          │
+│                                                                      │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 17. What's Next?
+## 22. What's Next?
 
 You now understand how all the pieces fit together — the architecture, the decision framework, the integration patterns, and the pitfalls to avoid.
 
@@ -2021,7 +2399,7 @@ Module 09 (Architecture & Patterns)  ──→  Module 10 (Hands-On Labs)
 
 ---
 
-## 18. Resources
+## 23. Resources
 
 ### Official Documentation
 

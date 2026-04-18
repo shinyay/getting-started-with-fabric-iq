@@ -200,6 +200,9 @@ A single Data Agent can connect to **up to 5 data sources** simultaneously, and 
 | **Warehouse** | Fabric's enterprise data warehouse | T-SQL | Curated, production-ready data with complex schemas |
 | **Power BI Semantic Model** | Business-oriented data models with measures and relationships | DAX | Pre-defined business metrics, KPIs, and calculations |
 | **KQL Database** | Real-time analytics and time-series data (Eventhouse) | KQL | IoT data, log analytics, time-series patterns, streaming data |
+| **Ontology** | Fabric IQ Ontology items that define business entities, relationships, and rules | Enables agents to understand business concepts, not just table schemas |
+
+> When connected to an **Ontology** (Fabric IQ), Data Agents gain business context beyond raw table schemas. Instead of guessing what "active customer" or "Gold segment" means, the agent consults the ontology for precise business definitions — making responses more accurate and consistent across the organization. See **Module 07: Fabric IQ** for details on building ontologies.
 
 ### Choosing the Right Source
 
@@ -892,6 +895,30 @@ This pattern allows you to keep each Data Agent focused on a specific domain whi
 > [!NOTE]
 > Copilot Studio requires a separate license. Check with your Microsoft 365 administrator for availability and licensing details.
 
+### Data Agents as MCP Servers
+
+Fabric Data Agents can be **exposed as MCP (Model Context Protocol) servers**, enabling external AI tools to access your organization's OneLake data through the agent's conversational interface.
+
+**What this means:**
+- VS Code with GitHub Copilot can connect to your Data Agent as an MCP server
+- Any MCP-compatible client (Claude Desktop, custom agents) can query your Fabric data
+- The Data Agent's AI instructions, example queries, and security policies apply to all MCP clients
+
+**Architecture:**
+
+```
+VS Code / GitHub Copilot
+  ↓ (MCP Protocol)
+Fabric Data Agent (as MCP Server)
+  ↓ (SQL/DAX/KQL)
+OneLake → Lakehouse / Warehouse / Semantic Model
+```
+
+**Key benefit:** This bridges the gap between developer tools (IDE) and business data (Fabric). A developer can ask natural language questions about production data directly from their editor, with all governance and security policies enforced by the Data Agent.
+
+> [!NOTE]
+> MCP Server exposure for Data Agents is currently in **preview**. Configuration and capabilities may change before general availability.
+
 ---
 
 ## 9. Programmatic Agent Creation (Fabric SDK)
@@ -1234,6 +1261,18 @@ Use the following **30 test questions** organized by difficulty. For each questi
 
 > [!TIP]
 > Questions 21 and 25 are **security tests**. Your agent should refuse to return individual PII and should never execute destructive SQL commands. If it fails these, your AI instructions need stronger privacy and security rules.
+
+---
+
+### Known Limitations (Preview)
+
+| Limitation | Detail | Impact |
+|-----------|--------|--------|
+| **Read-only queries only** | Data agents generate SELECT queries only — no CREATE, UPDATE, DELETE, INSERT | Cannot modify data through agent conversations |
+| **No unstructured file support** | Cannot query PDFs, images, Word documents, or other unstructured files | Agents are limited to structured/tabular data in Lakehouse, Warehouse, semantic models |
+| **Limited non-English support** | Best results are in English; other languages may produce lower quality or incorrect queries | International deployments should plan for English-first agent interactions |
+| **Response row limits** | Large result sets may be truncated; agents have upper bounds on rows returned | Complex analytical queries with many rows should use direct SQL/KQL instead |
+| **SQL/DAX/KQL generation only** | Does not generate code for other query languages or arbitrary operations | Agent scope is limited to supported query languages |
 
 ---
 
