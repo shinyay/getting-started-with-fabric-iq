@@ -685,6 +685,70 @@ Use GitHub Environment variables to manage per-environment settings:
 #   FABRIC_CAPACITY_ID  = "prod-capacity-guid"
 ```
 
+### 4.6 Fabric Deployment Pipelines (Built-In)
+
+While GitHub Actions provides code-first CI/CD, Fabric has its **own built-in deployment pipeline** feature for promoting content across environments. These are **separate and complementary** tools.
+
+#### What Are Fabric Deployment Pipelines?
+
+Fabric Deployment Pipelines let you promote Fabric items (reports, semantic models, notebooks, pipelines, etc.) through a managed three-stage process — entirely within the Fabric portal:
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│              Fabric Deployment Pipelines                             │
+│                                                                      │
+│  ┌─────────────┐    ┌─────────────┐    ┌─────────────┐              │
+│  │ Development  │───→│    Test     │───→│ Production  │              │
+│  │  Workspace   │    │  Workspace  │    │  Workspace  │              │
+│  │              │    │             │    │             │              │
+│  │ • Build new  │    │ • Validate  │    │ • Live      │              │
+│  │   content    │    │ • UAT test  │    │   content   │              │
+│  │ • Iterate    │    │ • Review    │    │ • End users │              │
+│  └─────────────┘    └─────────────┘    └─────────────┘              │
+│                                                                      │
+│  Each stage = a separate Fabric workspace                            │
+│  Content is compared visually before promotion                       │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+#### How It Works
+
+1. **Create a deployment pipeline** in the Fabric portal (Workspaces → Deployment pipelines)
+2. **Assign workspaces** to each of the three stages (Development, Test, Production)
+3. **Make changes** in the Development workspace — edit reports, notebooks, pipelines, etc.
+4. **Compare content** across stages — the portal shows a side-by-side diff of what changed
+5. **Deploy (promote)** changes from one stage to the next with a single click
+6. **Repeat** — promote from Test to Production after validation
+
+#### Fabric Deployment Pipelines vs GitHub Actions
+
+| Aspect | Fabric Deployment Pipelines | GitHub Actions |
+|--------|----------------------------|----------------|
+| **Where** | Inside the Fabric portal | GitHub repository |
+| **For** | Fabric items (reports, models, notebooks, etc.) | Any code or artifact |
+| **Trigger** | Manual click or scheduled | Push, PR, scheduled, API |
+| **Review** | Visual comparison in portal | PR-based code review |
+| **Versioning** | Workspace snapshots | Git commit history |
+| **Rollback** | Reverse deploy (Production → Test direction) | Git revert + redeploy |
+| **Access control** | Fabric workspace roles | GitHub environment protection rules |
+| **Best for** | Business content promotion by analysts | Code-first CI/CD by developers |
+
+#### Recommendation: Use Both Together
+
+The two approaches are **not mutually exclusive** — they serve different audiences and workflows:
+
+```
+Developer Workflow (Code-First):
+  VS Code → Git → PR Review → GitHub Actions → Fabric REST API → Workspace
+
+Business Analyst Workflow (Portal-First):
+  Fabric Portal → Edit Report → Deployment Pipeline → Test → Production
+```
+
+- **Use Fabric Deployment Pipelines** when business analysts create or modify reports, semantic models, and dashboards directly in the portal
+- **Use GitHub Actions** when developers manage item definitions as code (notebooks, SQL scripts, pipeline definitions) via Git
+- **Combine both** by using Git Integration for the Development workspace and Fabric Deployment Pipelines to promote validated content through Test → Production
+
 ---
 
 ## 5. Agent-to-Agent Orchestration with Copilot Studio
@@ -1425,7 +1489,259 @@ RIGHT:
 
 ---
 
-## 11. Hands-On Exercises
+## 11. Enterprise Architecture Patterns
+
+Beyond the common patterns in Section 9, enterprise teams need architectural blueprints that integrate **developer tooling**, **AI assistance**, and **Fabric's data platform** into end-to-end workflows. The following three patterns are drawn from real-world enterprise implementations.
+
+### Pattern A: VS Code-Driven Fabric Pro Development
+
+This pattern treats **Fabric items as code** and makes VS Code (with GitHub Copilot and the Fabric Extension) the primary development surface.
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│          VS Code-Driven Fabric Pro Development                      │
+│                                                                      │
+│  Developer (VS Code)                                                 │
+│    ├── GitHub Copilot (Chat / Agent Mode)                            │
+│    │     ├── Code generation (notebooks, SQL, Python)                │
+│    │     ├── README / docs / test scaffolding                        │
+│    │     └── PR description generation                               │
+│    │                                                                  │
+│    ├── Fabric VS Code Extension                                      │
+│    │     ├── Connect to Fabric workspace                             │
+│    │     ├── Edit item definitions locally                           │
+│    │     └── Sync changes to workspace                               │
+│    │                                                                  │
+│    └── Git Integration                                               │
+│          ├── Commit item definitions                                 │
+│          ├── PR-based review                                         │
+│          └── Branch protection rules                                 │
+│                                                                      │
+│  Git Repository                                                      │
+│    ├── PR Review (code review + Copilot suggestions)                 │
+│    └── Merge to main                                                 │
+│          ↓                                                            │
+│  Workspace Branch → Deployment Pipeline → Production                 │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+**Implementation notes:**
+
+- **Minimum code-managed set**: Start with Notebooks + Data Pipelines + SQL database definitions. These have the best item definition support.
+- **Repository structure**: Use mono-repo or folder-per-workspace layout:
+  ```
+  fabric-workspace/
+  ├── notebooks/
+  │   ├── bronze-ingestion.Notebook/
+  │   ├── silver-transform.Notebook/
+  │   └── gold-aggregate.Notebook/
+  ├── pipelines/
+  │   └── daily-etl.DataPipeline/
+  ├── sql/
+  │   └── analytics-db.SQLDatabase/
+  └── README.md
+  ```
+- **Copilot integration**: Have GitHub Copilot generate README files, API scripts, and test scaffolding during PR creation — reduces manual documentation overhead.
+- **Best fit**: This pattern works best when **item definitions are the primary development artifact** and the team has software engineering practices (PR review, CI/CD, testing).
+
+### Pattern B: GraphQL-Based AI Analytics Assistant
+
+This pattern uses Fabric's **GraphQL API** as a unified, secure data access layer for AI-powered natural language analytics.
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│         GraphQL-Based AI Analytics Assistant                         │
+│                                                                      │
+│  User / Analyst                                                      │
+│    │                                                                  │
+│    ▼                                                                  │
+│  GitHub Copilot (Chat or Agent Mode)                                 │
+│    │                                                                  │
+│    ▼                                                                  │
+│  Local GraphQL MCP Server                                            │
+│    │  • Wraps Fabric API for GraphQL                                 │
+│    │  • Exposes schema as tools                                      │
+│    │  • Translates NL → GraphQL queries                              │
+│    │                                                                  │
+│    ▼                                                                  │
+│  Fabric API for GraphQL                                              │
+│    ├── Warehouse ──── Structured analytics data                      │
+│    ├── SQL Database ── Operational data                              │
+│    ├── Lakehouse ──── Delta Lake tables                              │
+│    └── Mirrored DB ── External database replica                      │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+**Key design decisions:**
+
+- **Authentication model**: Use **SSO/UPN** (user's own identity) for personal analytics — each user sees only data they're authorized for. Use **service principal** for shared agent scenarios where the agent acts on behalf of a team.
+- **Security boundary**: The GraphQL schema + Fabric permissions define what the AI can access. This is safer than exposing OneLake directly — the GraphQL layer acts as a controlled boundary.
+- **Benefits**:
+  - Doesn't expose raw OneLake file paths or storage accounts
+  - GraphQL schema provides natural type safety and documentation
+  - Fabric permissions (workspace roles + RLS) enforce access control
+  - Query results are structured (not raw files), reducing misinterpretation risk
+
+**Use case**: Building a "data analyst chatbot" that can answer business questions safely — e.g., "What were our top 10 products by revenue last quarter?" gets translated to a GraphQL query, executed against the Warehouse, and returned as structured data.
+
+### Pattern C: Real-Time Operational Intelligence
+
+This pattern combines **Eventhouse** (real-time analytics) and **Activator** (event-driven actions) with Copilot for natural language monitoring and alerting.
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│        Real-Time Operational Intelligence                            │
+│                                                                      │
+│  Streaming Data Sources                                              │
+│    ├── IoT devices                                                   │
+│    ├── Application logs                                              │
+│    ├── Event hubs                                                    │
+│    └── Change data capture                                           │
+│          │                                                            │
+│          ▼                                                            │
+│  ┌─────────────┐      ┌───────────────────────────────────┐         │
+│  │ Eventhouse   │─────→│ Copilot via Eventhouse MCP        │         │
+│  │ (KQL Engine) │      │  • Schema discovery               │         │
+│  │              │      │  • NL → KQL query generation      │         │
+│  │              │      │  • Time-series analysis            │         │
+│  └──────┬──────┘      └───────────────────────────────────┘         │
+│         │                                                            │
+│         ▼                                                            │
+│  ┌─────────────┐      ┌───────────────────────────────────┐         │
+│  │ Activator    │─────→│ Copilot via Activator MCP         │         │
+│  │ (Event       │      │  • Rule creation via NL            │         │
+│  │  Processing) │      │  • Alert threshold configuration   │         │
+│  │              │      │  • Notification setup              │         │
+│  └──────┬──────┘      └───────────────────────────────────┘         │
+│         │                                                            │
+│         ▼                                                            │
+│  Downstream Actions                                                  │
+│    ├── Microsoft Teams notifications                                 │
+│    ├── Email alerts                                                  │
+│    └── Power Automate flows                                          │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+**Implementation notes:**
+
+- **Start with schema discovery**: Don't try one-shot rule generation. Have Copilot explore Eventhouse schemas and sample data first, then generate KQL queries iteratively.
+- **Two-phase approach**: (1) Use Eventhouse MCP for ad-hoc KQL queries and insights, (2) Use Activator MCP to codify recurring monitoring patterns into automated rules.
+- **Preview caution**: Activator MCP is in preview — treat it as an **optional path with feature flags**. Design the architecture so the Eventhouse MCP path works independently, and Activator adds automation on top.
+
+---
+
+## 12. Competitive Landscape
+
+Understanding how Fabric + GitHub Copilot compares to alternative platforms helps architects make informed decisions and articulate the value of the chosen approach.
+
+| Platform | Strengths | vs Fabric + GitHub Copilot | Best For |
+|----------|-----------|---------------------------|----------|
+| **Databricks + GitHub Copilot / Genie Code** | Notebooks, ML, Lakehouse; Genie Code covers notebooks/SQL/jobs/dashboards; CI/CD via Declarative Automation Bundles + GitHub Actions | Fabric has broader "unified SaaS surface" (OneLake/Power BI/GraphQL/MCP); Databricks is more data/ML-centric | Data science/ML-heavy orgs; existing Databricks investment |
+| **Snowflake + Snowflake Copilot / Cortex** | Strong RBAC, SQL analytics, data sharing; in-platform AI assistance; Git clone + REST API | Snowflake Copilot is mainly in-platform UI assistance; less broad agent surface (no MCP, no OneLake equivalent, no GraphQL) | SQL-centric orgs; data sharing focus; in-platform analytics |
+| **Fabric + GitHub Copilot** | Unified data surface (OneLake), broad MCP ecosystem, VS Code + Git + PR workflow, GraphQL API, item definitions as code | Needs clear role separation between native Copilot and GitHub Copilot; capacity planning complexity | M365/Entra/Power BI invested orgs; want analytics + developer experience together |
+
+> **Key insight:** Fabric + GitHub Copilot's unique value is NOT just "better data platform" — it's **"how much of the data platform can you control via code/PR/agent."** The combination of item definitions, Git integration, MCP, and GraphQL creates a uniquely programmable analytics platform.
+
+---
+
+## 13. Implementation Risks and Mitigations
+
+Every architecture has risks. Identifying them early — and having concrete mitigations — is the difference between a successful deployment and a failed PoC.
+
+| Risk | What Goes Wrong | Mitigation |
+|------|----------------|------------|
+| **Security boundary confusion** | Workspace permissions, OneLake permissions, GraphQL permissions, and MCP permissions are separate systems — easy to over-grant access | Define RBAC model upfront for "view/execute/create/admin" roles; use workspace identity + service principals separated by purpose |
+| **Public code / license mixing** | Copilot Chat, cloud agent, and CLI can generate code that matches or approximates public repositories | Enable public code settings, code referencing features, IP scanning, SAST, and mandatory PR review |
+| **Data leakage via AI context** | Sensitive files or data inadvertently included in Chat/MCP context | Use content exclusion policies, MCP registry controls, agent firewalls, OneLake security + RLS |
+| **Cost overruns** | CU consumption from Copilot usage, Data Factory runs, and Eventhouse queries is hard to predict | Monitor with Fabric Capacity Metrics app, pre-define F SKU sizing, configure overage/throttling policies |
+| **API throttling** | REST API 429 errors, Job Scheduler rate limits, per-caller throttling | Implement idempotent operations, exponential backoff, request queuing, distribute scheduled jobs |
+| **Preview feature dependency** | MCP, SDK, and some Copilot features are in preview — breaking changes possible | Separate PoC from production; treat preview features as optional paths with feature flags |
+| **Operational siloing** | Copilot prompts become tribal knowledge — not reproducible or shareable | Codify prompts into skills, custom instructions, and plugins; manage prompt assets in Git repos |
+
+### Risk Assessment Matrix
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│                      Risk Assessment Matrix                          │
+│                                                                      │
+│  Impact  │                                                           │
+│  High    │  Cost overruns        Security boundary    Data leakage   │
+│          │                       confusion                           │
+│  Medium  │  API throttling       Preview feature      Public code    │
+│          │                       dependency           mixing         │
+│  Low     │  Operational siloing                                      │
+│          │                                                           │
+│          └──────────────────────────────────────────────────────────  │
+│            Low                   Medium               High           │
+│                              Likelihood                              │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 14. Enterprise Implementation Roadmap
+
+Rolling out Fabric + GitHub Copilot in an enterprise requires a phased approach. Jumping straight to production is the most common failure pattern.
+
+| Phase | Purpose | Scope | Completion Criteria |
+|-------|---------|-------|-------------------|
+| **PoC** | Technical feasibility | VS Code + Fabric Extension + GitHub Copilot, SQL database, OneLake MCP, GraphQL API — minimum connection | Demo succeeds: NL → SQL, schema exploration, item definition update. Security, audit, and cost concerns identified. |
+| **Pilot** | Business use case validation | 1-2 business domains with ETL/analytics/ALM. Add Eventhouse/Activator if real-time needed. | PR-based change management, operational procedures, review criteria, metrics monitoring, rollback procedures all established. |
+| **Production** | Standardization and rollout | Skills/custom agents/plugins/template repos, MCP registry controls, capacity optimization, audit integration | Reusable team-standard dev flow, preview dependencies documented, governance approved. |
+
+### Phase Detail: PoC (Weeks 1-4)
+
+```
+Week 1-2: Environment Setup
+  ├── Provision Fabric capacity (F2 minimum)
+  ├── Create Development workspace
+  ├── Install VS Code + Fabric Extension + GitHub Copilot
+  ├── Connect workspace to Git repository
+  └── Configure OneLake MCP server locally
+
+Week 3-4: Validation
+  ├── Create sample SQL database with test data
+  ├── Use GitHub Copilot to generate notebook code
+  ├── Test GraphQL API access via MCP
+  ├── Document: what worked, what didn't, what's preview
+  └── Identify security/audit/cost concerns
+```
+
+### Phase Detail: Pilot (Weeks 5-12)
+
+```
+Week 5-8: Business Domain Setup
+  ├── Select 1-2 real business domains
+  ├── Build ETL pipeline (Bronze → Silver → Gold)
+  ├── Create semantic models and reports
+  ├── Set up Fabric Deployment Pipelines (Dev → Test → Prod)
+  └── Establish PR review process with GitHub Actions
+
+Week 9-12: Operational Readiness
+  ├── Define monitoring dashboards (Capacity Metrics app)
+  ├── Create runbooks for common operations
+  ├── Test rollback procedures
+  ├── Train team members on PR workflow
+  └── Document lessons learned
+```
+
+### Phase Detail: Production (Weeks 13+)
+
+```
+Week 13+: Standardization
+  ├── Create template repositories for new projects
+  ├── Build reusable GitHub Actions workflows
+  ├── Codify Copilot prompts into skills and custom instructions
+  ├── Set up MCP registry controls and governance
+  ├── Configure capacity auto-scaling policies
+  └── Integrate with enterprise audit systems
+```
+
+> **Key principle:** The first question is NOT "how do we connect Fabric and Copilot?" but **"which Fabric surfaces do we expose to Copilot as tools?"** Start with SQL database, OneLake MCP, GraphQL API, and Git integration — minimum investment, maximum learning.
+
+---
+
+## 15. Hands-On Exercises
 
 ### Exercise 1: Set Up Fabric Git Integration
 
@@ -1636,7 +1952,7 @@ jobs:
 
 ---
 
-## 12. Key Takeaways
+## 16. Key Takeaways
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -1682,7 +1998,7 @@ jobs:
 
 ---
 
-## 13. What's Next?
+## 17. What's Next?
 
 You now understand how all the pieces fit together — the architecture, the decision framework, the integration patterns, and the pitfalls to avoid.
 
@@ -1705,7 +2021,7 @@ Module 09 (Architecture & Patterns)  ──→  Module 10 (Hands-On Labs)
 
 ---
 
-## 14. Resources
+## 18. Resources
 
 ### Official Documentation
 

@@ -116,6 +116,9 @@ Before starting, verify that every item below is in place. This checklist consol
 - [ ] **Git** installed
   - Install: [git-scm.com](https://git-scm.com/)
   - Verify: `git --version`
+- [ ] **Fabric VS Code Extension** (`Microsoft Fabric` in VS Code marketplace)
+  - Install from the VS Code Extensions marketplace (search "Microsoft Fabric")
+  - Enables Git-based ALM workflows for Fabric items
 
 ### Verification Commands
 
@@ -257,7 +260,28 @@ VS Code:   1.100.3
 
 3. After installation, you'll see a **database icon** in the Activity Bar (left sidebar).
 
-### 4.4 Sign In to GitHub
+### 4.4 Install the Fabric VS Code Extension
+
+1. In VS Code, go to **Extensions** (Ctrl+Shift+X / Cmd+Shift+X).
+
+2. Search for **"Microsoft Fabric"**.
+
+3. Install the **Microsoft Fabric** extension published by **Microsoft**.
+
+4. **Sign in** with your Microsoft account (the same account you used for Fabric).
+
+5. **Verify**: you should see a **Fabric icon** in the VS Code Activity Bar (left sidebar).
+
+6. This extension enables:
+   - Cloning Git-enabled Fabric workspaces
+   - Editing Fabric items (notebooks, pipelines) as code
+   - Pushing changes back to Fabric
+   - Full ALM workflow within VS Code
+
+> [!TIP]
+> The Fabric VS Code extension is separate from the MSSQL extension. MSSQL lets you query the SQL endpoint; the Fabric extension lets you manage Fabric items as code files via Git integration.
+
+### 4.5 Sign In to GitHub
 
 1. Click the **Accounts icon** (person silhouette) in the bottom-left of VS Code.
 
@@ -272,7 +296,7 @@ VS Code:   1.100.3
    - Type: `Hello, are you working?`
    - You should get a response from Copilot
 
-### 4.5 Sign In to Azure
+### 4.6 Sign In to Azure
 
 1. Open a terminal in VS Code (Ctrl+` or Terminal → New Terminal).
 
@@ -293,7 +317,7 @@ VS Code:   1.100.3
    az account set --subscription "YOUR_SUBSCRIPTION_NAME_OR_ID"
    ```
 
-### 4.6 Verify Everything Works
+### 4.7 Verify Everything Works
 
 Run this comprehensive check:
 
@@ -1188,6 +1212,28 @@ With the ontology in place, your Data Agent can answer more contextual questions
 - _"What's our customer acquisition trend?"_ (understands `signup_date` as temporal + Customer as entity)
 - _"Show me the Electronics category performance"_ (understands category hierarchy)
 
+### 10.4 Bonus Step: Working with Item Definitions
+
+Fabric items can be exported as JSON definitions, edited locally, and imported back. This is the foundation for **Infrastructure as Code**:
+
+1. In your Fabric workspace, enable Git integration:
+   - Go to **Settings** → **Git Integration** → **Connect to GitHub repo**
+
+2. Clone the workspace using the **Fabric VS Code extension**:
+   - Open VS Code → click the Fabric icon in the Activity Bar
+   - Select your workspace and clone it locally
+
+3. You'll see item definitions as JSON/code files in your local directory.
+
+4. Edit with Copilot's help — Copilot understands JSON structure and can suggest changes to notebook code, pipeline definitions, and semantic model configurations.
+
+5. **Commit and push** — changes sync back to Fabric automatically through the Git integration.
+
+6. Use **PR reviews** for team collaboration on data engineering changes — just like regular software development.
+
+> [!TIP]
+> This workflow enables your team to apply software engineering best practices (version control, code review, CI/CD) to Fabric assets. See [Module 09](./09-architecture-and-patterns.md) for more on ALM patterns.
+
 ---
 
 ## 11. Step 9: Deploy the IQ Series
@@ -1261,6 +1307,41 @@ Some IQ Series episodes include a **"Deploy to Azure"** button:
 
 > [!TIP]
 > If the IQ Series repository doesn't have a "Deploy to Azure" button, look for alternative setup instructions in the README. The repository is actively evolving and setup steps may change.
+
+---
+
+## 11.5. Optional Advanced: Explore the GraphQL API
+
+Fabric includes a built-in **API for GraphQL** that exposes your data through a strongly-typed API layer — useful for building applications and AI integrations.
+
+1. In your Fabric workspace, click **"+ New item"** → search for **"API for GraphQL"**.
+
+2. Name it (e.g., **`my-data-api`**).
+
+3. Connect it to your **`learning_lakehouse`** SQL analytics endpoint or Warehouse.
+
+4. Select tables to expose via GraphQL (e.g., `customers`, `orders`, `products`).
+
+5. **Test queries** in the GraphQL playground:
+
+   ```graphql
+   query {
+     customers(first: 5) {
+       items {
+         customer_id
+         name
+         segment
+       }
+     }
+   }
+   ```
+
+6. This API can be wrapped in an **MCP server** for AI assistant access — giving Copilot a structured, type-safe way to query your data.
+
+7. **Use case**: build a secure "data analyst chatbot" that queries through GraphQL rather than direct SQL, providing an additional layer of abstraction and access control.
+
+> [!NOTE]
+> The API for GraphQL is a newer Fabric feature and may not be available in all regions or capacity types. Check the [Fabric documentation](https://learn.microsoft.com/fabric/) for current availability.
 
 ---
 
@@ -1496,6 +1577,16 @@ The [skills-for-fabric](https://github.com/microsoft/skills-for-fabric) reposito
 4. Submit a pull request
 
 **Module reference**: Module 05 (Skill authoring)
+
+### 🏢 Enterprise Adoption Roadmap
+
+If you're considering Fabric + Copilot for your organization, follow this phased approach:
+
+1. **PoC** — Validate technical feasibility with VS Code + Copilot + OneLake MCP + SQL database (see Module 09 for details)
+2. **Pilot** — Test with 1–2 real business domains, establish PR-based workflows
+3. **Production** — Standardize with skills, custom agents, and governance policies
+
+See [Module 09: Architecture and Integration Patterns](./09-architecture-and-patterns.md) for the full enterprise roadmap with completion criteria.
 
 ---
 

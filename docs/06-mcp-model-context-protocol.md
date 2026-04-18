@@ -569,6 +569,105 @@ In this pattern:
 > [!IMPORTANT]
 > Copilot Studio MCP support is actively evolving. Check the [Copilot Studio documentation](https://learn.microsoft.com/en-us/microsoft-copilot-studio/) for the latest capabilities and configuration options.
 
+### 3.4 Fabric MCP Server Ecosystem
+
+Microsoft Fabric does not expose a single monolithic MCP server. Instead, it provides a **family of specialized MCP servers**, each targeting a specific Fabric workload. This is a critical architectural detail — the Fabric MCP ecosystem is purpose-built so that each server is tightly scoped to a particular data service, keeping tool surfaces small, discoverable, and secure.
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    AI Assistant (MCP Client)                     │
+│          GitHub Copilot / Claude / Cursor / Codex               │
+└──────┬──────────┬──────────┬──────────┬──────────┬──────────────┘
+       │          │          │          │          │
+       ▼          ▼          ▼          ▼          ▼
+ ┌──────────┐ ┌────────┐ ┌─────────┐ ┌──────────┐ ┌───────────┐
+ │ OneLake  │ │Eventhse│ │Activator│ │Data Fctry│ │ Foundry   │
+ │ MCP      │ │MCP     │ │MCP      │ │MCP       │ │ IQ MCP    │
+ │ (remote) │ │(remote)│ │(remote) │ │(remote)  │ │ (local)   │
+ └────┬─────┘ └───┬────┘ └────┬────┘ └────┬─────┘ └─────┬─────┘
+      │           │           │           │              │
+      ▼           ▼           ▼           ▼              ▼
+ ┌──────────┐ ┌────────┐ ┌─────────┐ ┌──────────┐ ┌───────────┐
+ │ OneLake  │ │Eventhse│ │Activator│ │Data      │ │ Azure AI  │
+ │ Storage  │ │KQL DB  │ │Service  │ │Factory   │ │ Search    │
+ └──────────┘ └────────┘ └─────────┘ └──────────┘ └───────────┘
+```
+
+#### 3.4.1 OneLake MCP Server
+
+- **Purpose**: Explore and interact with OneLake storage — files, folders, schemas, Lakehouse tables, and mirrored databases
+- **Capabilities**:
+  - Browse OneLake file hierarchy
+  - List tables and their schemas
+  - Read sample data
+  - Generate documentation from data structure
+  - Audit data assets
+- **Use cases**: Data discovery, documentation generation, schema exploration, data auditing
+- **Example interaction**: *"List all CSV files in my Lakehouse"* → MCP returns file listing with paths, sizes, and last-modified timestamps
+- **Connection type**: Remote MCP server (connects to OneLake APIs over HTTP/SSE)
+
+#### 3.4.2 Eventhouse MCP Server
+
+- **Purpose**: Real-time analytics via KQL on Eventhouse data
+- **Capabilities**:
+  - Schema discovery (tables, columns, data types)
+  - KQL query generation and execution
+  - Sample data retrieval
+  - Time-series analysis assistance
+- **Use cases**: IoT monitoring, log analysis, clickstream analytics, operational dashboards
+- **Example interaction**: *"Show me all error events from the last 24 hours grouped by service"* → MCP generates and runs a KQL query, returns aggregated results
+- **Connection type**: Remote MCP server
+
+#### 3.4.3 Activator MCP Server
+
+- **Purpose**: Monitoring rule creation and alert management
+- **Capabilities**:
+  - Create monitoring rules from natural language
+  - Define alert thresholds and conditions
+  - Configure notification channels (Teams, Email)
+  - Manage existing rules
+- **Use cases**: Business threshold monitoring, SLA alerting, anomaly detection
+- **Example interaction**: *"Create an alert when daily revenue drops below $10,000 and notify the sales-team Teams channel"*
+- **Connection type**: Remote MCP server
+
+> [!NOTE]
+> The Activator MCP server is a **preview feature** — use with caution in production environments.
+
+#### 3.4.4 Data Factory MCP Server
+
+- **Purpose**: Pipeline and dataflow operations
+- **Capabilities**:
+  - Pipeline creation and management
+  - Dataflow Gen2 operations
+  - Expression generation for transformations
+  - Pipeline monitoring and troubleshooting
+- **Use cases**: ETL/ELT automation, data pipeline management
+- **Example interaction**: *"Create a pipeline that copies data from Azure SQL to my Lakehouse daily at 2 AM"*
+- **Connection type**: Remote MCP server
+
+> [!NOTE]
+> The Data Factory MCP server is a **preview feature** — capabilities and API surface may change.
+
+### 3.5 Local vs Remote MCP Servers
+
+Understanding the distinction between **local** and **remote** MCP servers is essential for configuring your environment, reasoning about latency, and choosing the right authentication strategy.
+
+| Aspect | Local MCP Server | Remote MCP Server |
+|---|---|---|
+| **Where it runs** | On your machine (stdio transport) | Cloud-hosted (HTTP/SSE transport) |
+| **Connection** | stdio — launched as a child process by the MCP client | HTTP — connects over the network to a cloud endpoint |
+| **Examples** | IQ Series knowledge base MCP (Foundry IQ) | OneLake MCP, Eventhouse MCP, Activator MCP, Data Factory MCP |
+| **Auth** | Local credentials (environment variables, local config) | Azure AD / OAuth tokens |
+| **Latency** | Very low (in-process communication) | Network-dependent (cloud round-trip) |
+| **Use case** | Local dev, personal tools, offline access | Enterprise data access, shared services, production workloads |
+
+Key points:
+
+- Most Fabric MCP servers are **remote** — they connect to Fabric's cloud APIs over HTTP/SSE transport
+- The IQ Series MCP (Foundry IQ) is **local** — it runs as a local process on your machine and connects to Azure AI Search
+- The `skills-for-fabric` MCP registration sets up the connection configuration for remote servers, including endpoint URLs and authentication parameters
+- You can run **both** local and remote MCP servers simultaneously — your AI assistant discovers and uses all configured servers together
+
 ---
 
 ## 4. Setting Up MCP for Fabric

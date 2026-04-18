@@ -237,6 +237,47 @@ gh copilot suggest "list all Fabric workspaces using the REST API"
 
 ---
 
+### 2.5 Fabric VS Code Extension
+
+The **Microsoft Fabric VS Code Extension** is a dedicated extension — separate from the MSSQL extension — that brings full Fabric item management into VS Code. While the MSSQL extension focuses on SQL queries and database connectivity, the Fabric extension enables a complete Application Lifecycle Management (ALM) workflow for all Fabric items.
+
+#### What It Enables
+
+- **Create and edit Fabric items directly in VS Code** — notebooks, data pipelines, semantic models, SQL databases, and more
+- **Clone Git-enabled Fabric workspaces** to your local machine for offline editing
+- **Edit item definitions as code** — every Fabric item has a JSON/code-based definition that you can edit locally
+- **Push changes back to Fabric** through Git integration — commit, push, and sync with your Fabric workspace
+- **Full ALM within VS Code** — branch, merge, review PRs, and promote changes across environments (dev → staging → prod)
+
+#### Installation
+
+1. Open the Extensions panel (`Ctrl+Shift+X` / `Cmd+Shift+X`)
+2. Search for **"Microsoft Fabric"**
+3. Install the extension published by **Microsoft**
+
+The extension ID is: `ms-fabric.fabric-vscode`
+
+> [!TIP]
+> After installing, sign in with the same Microsoft Entra ID account you use for the Fabric portal. The extension will discover your Fabric workspaces automatically.
+
+#### How It Differs from the MSSQL Extension
+
+The Fabric extension and MSSQL extension serve complementary but distinct purposes:
+
+| Feature | MSSQL Extension | Fabric Extension |
+|---|---|---|
+| **Purpose** | SQL queries and database operations | Full Fabric item management and ALM |
+| **Scope** | SQL analytics endpoints only | All Fabric items (notebooks, pipelines, models, etc.) |
+| **Git Integration** | No | Yes — clone and push workspace items via Git |
+| **Item Editing** | SQL queries only | Notebooks, pipelines, semantic models, reports, etc. |
+| **Use Case** | Run T-SQL queries, browse schemas, Copilot schema exploration | Treat Fabric items as code, PR-based workflows |
+| **Authentication** | Microsoft Entra ID (SQL connections) | Microsoft Entra ID (Fabric workspace access) |
+
+> [!NOTE]
+> You should install **both** extensions for a complete Fabric development experience. Use the MSSQL extension when writing and testing SQL, and the Fabric extension when managing item definitions and Git workflows.
+
+---
+
 ## 3. Understanding Copilot Modes
 
 GitHub Copilot provides three distinct interaction modes, each suited to different stages of your workflow. Understanding when to use each mode is key to maximizing productivity.
@@ -927,6 +968,191 @@ if __name__ == "__main__":
 
 ---
 
+### 5.5 Working with Item Definitions (Infrastructure as Code)
+
+Fabric items — notebooks, data pipelines, semantic models, SQL databases — all have underlying **JSON-based definitions** that can be exported, edited, and imported. This enables treating Fabric items as code, unlocking version control, PR-based reviews, and automated deployments.
+
+#### What Are Item Definitions?
+
+Every Fabric item has a machine-readable definition that describes its structure and configuration. These definitions can be managed through the Fabric REST API or Git integration, enabling Infrastructure as Code (IaC) workflows.
+
+- **Notebooks** — cell contents, metadata, language info, and Spark configuration
+- **Data pipelines** — activity definitions, connections, parameters, and scheduling
+- **Semantic models** — tables, relationships, measures, and DAX expressions
+- **SQL databases** — schema definitions and configuration
+
+#### The Workflow
+
+```
+Create item in Fabric portal (or via API)
+        ↓
+Export the item definition via REST API
+        ↓
+Edit the definition in VS Code (with Copilot assistance)
+        ↓
+Import the modified definition back to Fabric
+        ↓
+Or use Git integration to sync automatically
+```
+
+**Step 1: Create an item** in the Fabric portal or via the REST API.
+
+**Step 2: Export the item definition:**
+
+```bash
+# Get the definition of a specific item
+curl -X POST \
+  "https://api.fabric.microsoft.com/v1/workspaces/{workspace_id}/items/{item_id}/getDefinition" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**Step 3: Edit the definition in VS Code** — Copilot helps with JSON structure and content generation.
+
+**Step 4: Import the modified definition:**
+
+```bash
+# Update the item with a modified definition
+curl -X POST \
+  "https://api.fabric.microsoft.com/v1/workspaces/{workspace_id}/items/{item_id}/updateDefinition" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d @updated_definition.json
+```
+
+**Step 5: Or use Git integration** — if your workspace is connected to a Git repo, changes sync automatically on commit/push.
+
+#### Example: Notebook Definition Structure
+
+A simplified Fabric notebook definition looks like this:
+
+```json
+{
+  "definition": {
+    "parts": [
+      {
+        "path": "notebook-content.py",
+        "payload": "IyBGYWJyaWMgTm90ZWJvb2s...",
+        "payloadType": "InlineBase64"
+      },
+      {
+        "path": ".platform",
+        "payload": "eyJtZXRhZGF0YSI6eyJ0eXBlIjoiTm90ZWJvb2siLCJkaXNwbGF5TmFtZSI6Ik15Tm90ZWJvb2sifX0=",
+        "payloadType": "InlineBase64"
+      }
+    ]
+  }
+}
+```
+
+The content is Base64-encoded. When decoded, the notebook content contains the PySpark or SQL code, and the `.platform` file contains metadata like the display name and item type.
+
+#### Using Copilot to Generate and Modify Item Definitions
+
+Copilot can help you create and edit item definitions in VS Code:
+
+```
+Generate a Fabric notebook definition that reads from the sales table 
+and aggregates revenue by region and month. Output the definition JSON 
+with the notebook content Base64-encoded.
+```
+
+```
+Update this pipeline definition to add an error handling activity 
+that sends an email notification on failure.
+```
+
+```
+Create a semantic model definition with a "Sales" table containing 
+measures for Total Revenue, Average Order Value, and YoY Growth.
+```
+
+#### Why This Matters
+
+Working with item definitions as code is the foundation for:
+
+- **PR-based review of Fabric changes** — review notebook and pipeline changes in GitHub pull requests
+- **Automated testing of Fabric definitions** — validate definitions in CI/CD before deploying
+- **Environment promotion** — promote identical definitions from dev → staging → prod
+- **Disaster recovery** — restore Fabric items from version-controlled definitions
+- **Team collaboration** — multiple developers can work on the same Fabric items without conflicts
+
+---
+
+### 5.6 Git Integration with Fabric Extension
+
+The Fabric VS Code Extension enables a Git-based development workflow where you clone an entire Fabric workspace to your local machine, edit items with Copilot assistance, and push changes back — just like software development.
+
+#### Prerequisites
+
+- Fabric VS Code Extension installed ([Section 2.5](#25-fabric-vs-code-extension))
+- A Fabric workspace with **Git integration enabled**
+- A connected GitHub (or Azure DevOps) repository
+
+#### The Workflow
+
+**Step 1: Enable Git integration in your Fabric workspace**
+
+1. Open the Fabric portal → navigate to your workspace
+2. Go to **Workspace settings** → **Git integration**
+3. Connect the workspace to a GitHub repository
+4. Select the branch and folder for syncing
+
+**Step 2: Connect workspace to a GitHub repository**
+
+Configure the repository URL, branch, and authentication. Fabric supports both GitHub and Azure DevOps Git repositories.
+
+**Step 3: Clone the workspace to VS Code using the Fabric extension**
+
+1. Open VS Code with the Fabric extension installed
+2. Use the Fabric extension panel to browse your workspaces
+3. Clone the Git-connected workspace to a local directory
+4. The workspace items appear as files — notebooks as `.py` files, pipelines as JSON, etc.
+
+**Step 4: Edit items locally with Copilot assistance**
+
+With the workspace cloned locally, you can use all of Copilot's capabilities:
+
+- **Inline suggestions** for notebook code edits
+- **Agent Mode** for multi-file refactoring across pipelines and notebooks
+- **Chat** for understanding existing item definitions
+
+```
+@workspace How does the daily_etl pipeline handle failures? 
+What retry policy is configured?
+```
+
+**Step 5: Commit and push changes**
+
+```bash
+git add .
+git commit -m "feat: add error handling to daily ETL pipeline"
+git push origin feature/etl-error-handling
+```
+
+**Step 6: Changes sync back to the Fabric workspace**
+
+Once merged to the connected branch, Fabric automatically syncs the changes into the workspace. Your edits appear in the Fabric portal as if you'd made them in the browser.
+
+#### Key Benefits
+
+| Benefit | Description |
+|---|---|
+| **PR reviews for data engineering** | Review notebook and pipeline changes in GitHub pull requests before they reach Fabric |
+| **Branch-based development** | Work on features in isolated branches without affecting the shared workspace |
+| **Copilot-powered editing** | Full Copilot assistance (inline, chat, agent) for every Fabric item type |
+| **Audit trail** | Git history provides a complete record of who changed what and when |
+
+#### How Copilot Helps with Git Workflows
+
+Copilot enhances every stage of the Git workflow:
+
+- **Generating commit messages** — *"Summarize the changes I made to the ETL notebook as a conventional commit message"*
+- **Reviewing diffs** — *"@workspace Explain what changed in the pipeline definition and whether it could affect downstream jobs"*
+- **Creating PR descriptions** — *"Write a PR description that explains the new error handling logic I added to the daily_etl pipeline"*
+- **Resolving merge conflicts** — *"Help me resolve the conflict in the notebook definition — keep my version of the Spark config but accept theirs for the cell outputs"*
+
+---
+
 ## 6. Copilot CLI for Fabric (Bonus Section)
 
 GitHub Copilot CLI extends the Copilot experience to your terminal. For Fabric developers, this opens up powerful command-line workflows.
@@ -1031,6 +1257,7 @@ The Copilot CLI supports a plugin architecture called **Skills** and **MCP (Mode
    code --install-extension GitHub.copilot
    code --install-extension GitHub.copilot-chat
    code --install-extension ms-mssql.mssql
+   code --install-extension ms-fabric.fabric-vscode
    code --install-extension ms-python.python
    code --install-extension ms-toolsai.jupyter
    ```
@@ -1053,6 +1280,7 @@ The Copilot CLI supports a plugin architecture called **Skills** and **MCP (Mode
 - [ ] GitHub Copilot extension is installed and active (✨ icon in status bar)
 - [ ] GitHub Copilot Chat extension is installed
 - [ ] MSSQL extension is installed
+- [ ] Fabric VS Code extension is installed (recommended — enables Git-based ALM workflows)
 - [ ] Python extension is installed
 - [ ] Jupyter extension is installed
 - [ ] Signed in to GitHub account
@@ -1273,13 +1501,17 @@ This is the **capstone exercise** — it combines schema exploration, instructio
 
 3. **The MSSQL extension is essential.** Connecting VS Code to your Fabric SQL endpoint gives Copilot direct access to your schema — enabling autonomous exploration and query generation.
 
-4. **Data Agent creation is the flagship use case.** What used to take a full day (manually inspecting tables, writing instructions, composing example queries) now takes under an hour with Agent Mode.
+4. **The Fabric VS Code Extension enables ALM workflows.** Clone Git-connected workspaces, edit item definitions as code, and push changes through PR-based review processes — all within VS Code.
 
-5. **Copilot speaks all Fabric languages.** Python, PySpark, T-SQL, KQL, DAX, YAML, JSON — Copilot generates code in every language used across the Fabric ecosystem.
+5. **Item definitions are code.** Every Fabric item (notebook, pipeline, semantic model) has a JSON-based definition that can be version-controlled, reviewed in PRs, and promoted across environments.
 
-6. **Always review generated output.** Copilot is powerful but not infallible. Review SQL for dialect correctness (TOP vs. LIMIT), verify schema assumptions, and test in non-production environments first.
+6. **Data Agent creation is the flagship use case.** What used to take a full day (manually inspecting tables, writing instructions, composing example queries) now takes under an hour with Agent Mode.
 
-7. **Iterate, don't restart.** Copilot builds on context. Refine your output by asking follow-up questions rather than starting a new conversation.
+7. **Copilot speaks all Fabric languages.** Python, PySpark, T-SQL, KQL, DAX, YAML, JSON — Copilot generates code in every language used across the Fabric ecosystem.
+
+8. **Always review generated output.** Copilot is powerful but not infallible. Review SQL for dialect correctness (TOP vs. LIMIT), verify schema assumptions, and test in non-production environments first.
+
+9. **Iterate, don't restart.** Copilot builds on context. Refine your output by asking follow-up questions rather than starting a new conversation.
 
 ---
 
@@ -1307,6 +1539,7 @@ The Data Agent you created in Exercise 5 will serve as the foundation for Module
 | GitHub Copilot in VS Code | [code.visualstudio.com/docs/copilot](https://code.visualstudio.com/docs/copilot/overview) |
 | GitHub Copilot CLI | [docs.github.com/copilot/github-copilot-in-the-cli](https://docs.github.com/en/copilot/github-copilot-in-the-cli) |
 | VS Code MSSQL Extension | [learn.microsoft.com/sql/tools/visual-studio-code-mssql](https://learn.microsoft.com/en-us/sql/tools/visual-studio-code/mssql-extensions?view=sql-server-ver16) |
+| Fabric VS Code Extension | [marketplace.visualstudio.com/ms-fabric](https://marketplace.visualstudio.com/items?itemName=ms-fabric.fabric-vscode) |
 | Microsoft Fabric Documentation | [learn.microsoft.com/fabric](https://learn.microsoft.com/en-us/fabric/) |
 | Fabric REST API Reference | [learn.microsoft.com/rest/api/fabric](https://learn.microsoft.com/en-us/rest/api/fabric/articles/) |
 

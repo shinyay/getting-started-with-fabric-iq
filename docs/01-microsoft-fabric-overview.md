@@ -121,9 +121,9 @@ Microsoft provides a **OneLake file explorer** application that integrates with 
 
 ---
 
-## 3. Six Core Workloads (Detailed)
+## 3. Core Workloads and Capabilities (Detailed)
 
-Microsoft Fabric organizes its capabilities into six core workloads. Each workload is purpose-built for a specific analytics persona and use case, but they all share the same OneLake storage and governance model.
+Microsoft Fabric organizes its capabilities into core workloads and cross-cutting capabilities. Each workload is purpose-built for a specific analytics persona and use case, but they all share the same OneLake storage and governance model.
 
 ### 3.1 Lakehouse
 
@@ -279,7 +279,52 @@ AppEvents
 
 ---
 
-### 3.4 Data Factory
+### 3.4 SQL Database in Fabric
+
+The **SQL database in Fabric** is a distinct workload purpose-built for **transactional and operational workloads (OLTP)**. Unlike the Warehouse (which is OLAP-oriented for analytics), SQL database is designed for applications that need to insert, update, and delete data at scale — making it the right choice for operational data stores and application backends.
+
+> [!IMPORTANT]
+> SQL database in Fabric is **not the same as** the Warehouse. The Warehouse is optimized for analytical queries (OLAP), while SQL database is optimized for transactional workloads (OLTP) — high-concurrency inserts, updates, and deletes that power operational applications.
+
+#### Key Characteristics
+
+| Feature | Details |
+|---|---|
+| **Engine** | SQL Server engine (familiar T-SQL experience) |
+| **Workload Type** | OLTP (Online Transaction Processing) |
+| **DML Support** | Full INSERT, UPDATE, DELETE at scale with high concurrency |
+| **Storage** | Automatically mirrors data to OneLake for cross-workload analytics |
+| **Tooling** | SQL Server Management Studio (SSMS), MSSQL VS Code extension, Azure Data Studio |
+| **Connectivity** | Standard SQL Server connection strings (TDS protocol) |
+
+#### SQL Database vs Warehouse vs Lakehouse
+
+| Criteria | SQL Database | Warehouse | Lakehouse |
+|---|---|---|---|
+| **Workload type** | OLTP (transactional) | OLAP (analytical) | Both (Spark + SQL endpoint) |
+| **Primary use** | App backends, operational data | BI, reporting, ad-hoc analytics | Data engineering, ML, big data |
+| **DML performance** | High-concurrency writes | Batch-oriented writes | Spark-based writes |
+| **OneLake integration** | Auto-mirrors data to OneLake | Native OneLake storage | Native OneLake storage |
+| **Query language** | T-SQL | T-SQL | PySpark / Scala / R / SQL |
+
+#### OneLake Mirroring
+
+A key differentiator of SQL database in Fabric is **automatic data mirroring to OneLake**. As data is written to the SQL database, it is continuously replicated to OneLake in Delta Lake format. This means:
+
+- **Operational data** stays in SQL database for low-latency transactional access
+- **Analytical workloads** (Lakehouse, Warehouse, Power BI) can read the same data from OneLake without impacting the operational database
+- **No ETL pipelines needed** — the mirroring is automatic and near-real-time
+
+#### Use Cases
+
+- **Application backends** — Power web and mobile applications with a transactional database
+- **Operational data stores** — Centralized operational data that also feeds analytics
+- **Mixed OLTP + analytics** — Run transactional workloads while simultaneously enabling BI reporting via OneLake
+- **Microservices data** — Dedicated databases for individual services with unified analytics
+
+---
+
+### 3.5 Data Factory
 
 **Data Factory** in Fabric handles **data integration and orchestration**. It is the evolution of Azure Data Factory, rebuilt for the Fabric SaaS experience.
 
@@ -316,7 +361,7 @@ Pipeline: daily_etl_pipeline
 
 ---
 
-### 3.5 Real-Time Intelligence
+### 3.6 Real-Time Intelligence
 
 **Real-Time Intelligence** is Fabric's capability for working with **streaming and event-driven data** end-to-end — from ingestion to visualization.
 
@@ -350,7 +395,41 @@ Eventstream connects to the following sources for real-time data:
 
 ---
 
-### 3.6 Power BI (Integrated)
+### 3.7 Activator
+
+**Activator** is Fabric's event-driven **monitoring and alerting engine**. It allows you to create rules that continuously monitor data conditions across Fabric workloads and automatically trigger actions when specific thresholds or patterns are detected.
+
+#### Key Characteristics
+
+| Feature | Details |
+|---|---|
+| **Purpose** | Automated monitoring, alerting, and action triggering |
+| **Rule Engine** | Define conditions on data streams, Power BI measures, or Eventhouse queries |
+| **Triggers** | Threshold violations, trend changes, anomaly detection |
+| **Actions** | Send emails, post Teams notifications, trigger Power Automate flows |
+| **Data Sources** | Eventhouse, Power BI semantic models, Eventstream, Real-Time Dashboard |
+
+#### How Activator Works
+
+```
+  Data Source          Activator Rule            Action
+  ┌──────────┐     ┌──────────────────┐     ┌──────────────┐
+  │Eventhouse│────►│ IF temperature   │────►│ Send Teams   │
+  │Power BI  │     │ > 100°F for 5min │     │ notification │
+  │Eventstream│    └──────────────────┘     │ Trigger Flow │
+  └──────────┘                              └──────────────┘
+```
+
+#### Use Cases
+
+- **Business threshold alerts** — Notify when sales drop below targets or inventory runs low
+- **Operational monitoring** — Alert when system metrics exceed safe operating ranges
+- **IoT alerting** — Trigger maintenance workflows when sensor readings indicate equipment issues
+- **Compliance monitoring** — Automated notifications when data conditions violate regulatory thresholds
+
+---
+
+### 3.8 Power BI (Integrated)
 
 **Power BI** is Microsoft's business intelligence platform and is **deeply integrated** into Fabric. In fact, Power BI was the original foundation upon which Fabric was built — every Fabric workspace is also a Power BI workspace.
 
@@ -385,6 +464,55 @@ SUMX(
     Sales,
     Sales[Quantity] * Sales[UnitPrice]
 )
+```
+
+---
+
+### 3.9 API for GraphQL
+
+Microsoft Fabric includes a built-in **GraphQL API layer** that exposes Fabric data sources through a unified, standards-based API. This enables application developers and AI agents to query Fabric data without writing direct SQL or KQL — using a single, discoverable GraphQL endpoint instead.
+
+#### Key Characteristics
+
+| Feature | Details |
+|---|---|
+| **Protocol** | GraphQL (standard query language for APIs) |
+| **Supported Sources** | Lakehouse SQL endpoint, Warehouse, SQL database, mirrored databases |
+| **Authentication** | Fabric permissions via SSO/UPN or service principal |
+| **Schema** | Auto-generated from underlying data sources; supports customization |
+| **Discovery** | GraphQL introspection enables auto-discovery of available data |
+
+#### Why GraphQL in Fabric?
+
+Traditional data access requires developers to know specific connection strings, SQL dialects, and database schemas. The GraphQL API abstracts this complexity:
+
+| Traditional Approach | GraphQL API Approach |
+|---|---|
+| Connect directly to each data source | Single GraphQL endpoint for all sources |
+| Write SQL/KQL specific to each engine | Write GraphQL queries (source-agnostic) |
+| Manage separate credentials per source | Unified Fabric authentication |
+| Manual schema discovery | GraphQL introspection for auto-discovery |
+
+#### Use Cases
+
+- **AI-accessible data layers** — AI agents and LLMs can discover and query Fabric data through GraphQL introspection, enabling natural language to data workflows
+- **Custom application development** — Build web and mobile apps that query Fabric data without direct database connections
+- **Agent data access** — Provide AI agents with a structured, permission-controlled API to access enterprise data
+- **Unified data access** — Expose multiple Fabric workloads through a single API endpoint for simplified integration
+
+#### Example GraphQL Query
+
+```graphql
+query {
+  customers(filter: { region: { eq: "West" } }) {
+    items {
+      customerId
+      customerName
+      totalOrders
+      lifetimeValue
+    }
+  }
+}
 ```
 
 ---
@@ -431,21 +559,46 @@ The following diagram shows how all Fabric components fit together, from externa
   │  │  │  SQL      │  │  OLAP /   │  │  Time-Series /    │  │ │
   │  │  │  Endpoint │  │  BI       │  │  Event Analytics   │  │ │
   │  │  └───────────┘  └───────────┘  └────────────────────┘  │ │
+  │  │                                                          │ │
+  │  │  ┌───────────┐  ┌───────────────────────────────────┐   │ │
+  │  │  │    SQL    │  │          Activator                │   │ │
+  │  │  │ Database  │  │    (Event-Driven Monitoring       │   │ │
+  │  │  │  (OLTP)   │  │     & Alerting Engine)            │   │ │
+  │  │  └───────────┘  └───────────────────────────────────┘   │ │
   │  └─────────────────────────────────────────────────────────┘ │
   └──────────────────────────────┬──────────────────────────────┘
                                  │
                                  ▼
   ┌─────────────────────────────────────────────────────────────┐
-  │                       Power BI                               │
-  │              (Visualization & BI Layer)                       │
+  │              Serving & Visualization Layer                   │
   │                                                              │
   │  ┌─────────────┐  ┌──────────────┐  ┌────────────────────┐  │
   │  │  Reports &  │  │   Semantic   │  │  Real-Time         │  │
   │  │ Dashboards  │  │    Models    │  │  Dashboards        │  │
   │  │             │  │ (Direct Lake)│  │  (KQL-powered)     │  │
   │  └─────────────┘  └──────────────┘  └────────────────────┘  │
+  │                                                              │
+  │  ┌─────────────────────────────────────────────────────────┐ │
+  │  │                   GraphQL API                            │ │
+  │  │   (Unified API Layer for Apps, AI Agents, and Services) │ │
+  │  └─────────────────────────────────────────────────────────┘ │
   └─────────────────────────────────────────────────────────────┘
 ```
+
+### Item Definition APIs
+
+Fabric items — including notebooks, data pipelines, semantic models, and more — can be **exported and imported as code** through JSON-based item definitions. This enables **Infrastructure as Code (IaC)** patterns for Fabric resources.
+
+| Capability | Description |
+|---|---|
+| **Export** | Extract any Fabric item's definition as a JSON document |
+| **Import** | Create or update Fabric items programmatically from JSON definitions |
+| **CRUD Operations** | Full programmatic create, read, update, and delete of Fabric items via REST APIs |
+| **Git Integration** | Foundation for storing Fabric item definitions in Git repositories |
+| **CI/CD** | Enable automated deployment pipelines that promote items across dev → test → production |
+
+> [!NOTE]
+> Item Definition APIs are the foundation for Fabric's Git integration and deployment pipelines. By representing items as code, teams can apply the same version control, code review, and automated testing practices they use for application code to their analytics assets.
 
 ---
 
@@ -478,6 +631,20 @@ A workspace can contain:
 | **Member** | Create, edit, and delete all items; cannot manage workspace settings |
 | **Contributor** | Create and edit items; cannot delete items created by others |
 | **Viewer** | View items only; cannot edit or create |
+
+#### Workspace Identity
+
+**Workspace Identity** enables **secretless, credential-free connections** from Fabric workspaces to external data sources. Instead of storing connection strings, passwords, or service principal secrets, a workspace can use a managed identity that is automatically managed by Fabric.
+
+| Feature | Details |
+|---|---|
+| **Identity Type** | Workspace-level managed identity (separate from user identity or service principal) |
+| **Purpose** | Authenticate to Azure resources without managing credentials |
+| **Supported Targets** | Azure Data Lake Storage, Azure SQL, Azure Key Vault, and other Azure resources |
+| **Security Benefit** | No secrets to rotate, leak, or manage — identity is handled by the platform |
+
+> [!TIP]
+> Workspace Identity is the recommended approach for production workloads. It eliminates the risk of credential exposure and simplifies compliance by removing secrets from your Fabric configurations.
 
 ### Capacities
 
@@ -596,7 +763,11 @@ Once the 60-day trial expires, you have several options:
 | **Dataflow Gen2** | A no-code/low-code data transformation tool using Power Query visual interface. |
 | **Pipeline** | A Data Factory pipeline that orchestrates multiple activities (copy, notebook, dataflow) in sequence or parallel. |
 | **Eventstream** | A Real-Time Intelligence component for connecting to streaming data sources and routing events. |
-| **Activator** | A component that triggers actions (alerts, workflows) based on real-time data conditions. |
+| **Activator** | An event-driven monitoring and alerting engine that triggers actions (emails, Teams notifications, Power Automate flows) based on real-time data conditions. |
+| **SQL Database** | A transactional (OLTP) SQL database workload in Fabric, powered by the SQL Server engine, for operational use cases with automatic mirroring to OneLake. |
+| **GraphQL API** | A built-in API layer that exposes Fabric data sources (Lakehouse, Warehouse, SQL database) through a unified GraphQL endpoint for apps and AI agents. |
+| **Workspace Identity** | A workspace-level managed identity that enables secretless, credential-free connections to Azure data sources. |
+| **Item Definition** | A JSON-based code representation of a Fabric item (notebook, pipeline, semantic model) for programmatic management, Git integration, and CI/CD. |
 
 ---
 
@@ -793,7 +964,10 @@ After completing this module, you should understand:
 
 - ✅ **Microsoft Fabric is a unified SaaS analytics platform** that combines data engineering, warehousing, data science, real-time analytics, and business intelligence into a single product
 - ✅ **OneLake is the foundation** — a single, logical data lake that all workloads share, using open formats (Delta Lake and Parquet)
-- ✅ **Six core workloads** serve different personas: Lakehouse (engineers/scientists), Warehouse (SQL analysts), Eventhouse (real-time/IoT), Data Factory (integration), Real-Time Intelligence (streaming), and Power BI (visualization)
+- ✅ **Core workloads** serve different personas: Lakehouse (engineers/scientists), Warehouse (SQL analysts), Eventhouse (real-time/IoT), SQL Database (OLTP/operational), Data Factory (integration), Real-Time Intelligence (streaming), and Power BI (visualization)
+- ✅ **SQL database in Fabric** provides OLTP capabilities distinct from the Warehouse, with automatic mirroring to OneLake for cross-workload analytics
+- ✅ **Activator** enables event-driven monitoring and alerting across Fabric workloads
+- ✅ **GraphQL API** provides a unified API layer for applications and AI agents to access Fabric data
 - ✅ **Shortcuts eliminate data copying** by creating virtual references to data in external storage (ADLS Gen2, S3, GCS)
 - ✅ **Direct Lake mode** in Power BI delivers near-import-speed queries on live OneLake data — a key differentiator
 - ✅ **Workspaces organize items** and are assigned to **Capacities** that provide compute resources measured in Capacity Units (CUs)
