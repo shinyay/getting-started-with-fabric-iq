@@ -755,7 +755,54 @@ In this pattern:
 > [!IMPORTANT]
 > Copilot Studio MCP support is actively evolving. Check the [Copilot Studio documentation](https://learn.microsoft.com/en-us/microsoft-copilot-studio/) for the latest capabilities and configuration options.
 
-### 3.4 Fabric MCP Server Ecosystem
+### 3.4 Foundry Agents as MCP Servers
+
+While you typically use MCP servers to **connect AI assistants to external tools**, Azure AI Foundry enables the reverse — **wrapping your Foundry agents as MCP servers** so they can be consumed by any MCP-compatible client.
+
+#### What This Means
+
+| Direction | Description | Example |
+|-----------|-------------|---------|
+| **Agent → MCP (consuming)** | Your agent calls external tools via MCP | Foundry agent calls Fabric MCP to query data |
+| **Agent ← MCP (exposing)** | Your agent IS the MCP server, called by others | GitHub Copilot calls your Foundry agent as an MCP tool |
+
+#### How It Works
+
+A Foundry agent's runtime is wrapped in an MCP endpoint, supporting:
+- **JSON-RPC communication** — standard MCP protocol
+- **Tool discovery** — agent capabilities advertised as MCP tools
+- **Azure API Management** — enterprise-grade routing, throttling, and monitoring
+- **Authentication** — Entra ID integration for secure access
+
+```
+GitHub Copilot / Claude / Cursor / Custom App
+  ↓ (MCP Protocol — JSON-RPC)
+Azure API Management (optional — routing, throttling, monitoring)
+  ↓
+Foundry Agent (wrapped as MCP Server)
+  ↓ (internal tool calls)
+Fabric Data Agent / Azure AI Search / Logic Apps / Custom Tools
+```
+
+#### Use Case: Cross-Tool Agent Access
+
+By exposing your Foundry agent as an MCP server, developers using **any** MCP-compatible tool can access your enterprise agent:
+- **GitHub Copilot** users can query your agent from VS Code
+- **Claude Desktop** users can access the same agent
+- **Custom applications** can integrate via the MCP protocol
+- **Other Foundry agents** can call your agent via A2A or MCP
+
+> [!NOTE]
+> Foundry agent MCP exposure is available in **select Azure regions** (e.g., West US, Switzerland North) as of mid-2025. Region availability is expanding. Check the [official documentation](https://learn.microsoft.com/en-us/azure/ai-studio/) for current region support.
+
+#### Foundry IQ vs Foundry Agent: MCP Clarification
+
+| MCP Role | What It Is | What It Does |
+|----------|-----------|-------------|
+| **Foundry IQ MCP** (consuming) | IQ Series knowledge base connected via MCP | Provides knowledge retrieval to GitHub Copilot (search documents, query knowledge bases) |
+| **Foundry Agent MCP** (exposing) | Full Foundry agent wrapped as MCP endpoint | Provides complete agent capabilities (reasoning, tool use, multi-step workflows) to any MCP client |
+
+### 3.5 Fabric MCP Server Ecosystem
 
 Microsoft Fabric does not expose a single monolithic MCP server. Instead, it provides a **family of specialized MCP servers**, each targeting a specific Fabric workload. This is a critical architectural detail — the Fabric MCP ecosystem is purpose-built so that each server is tightly scoped to a particular data service, keeping tool surfaces small, discoverable, and secure.
 
@@ -834,7 +881,7 @@ Microsoft Fabric does not expose a single monolithic MCP server. Instead, it pro
 > [!NOTE]
 > The Data Factory MCP server is a **preview feature** — capabilities and API surface may change.
 
-### 3.5 Local vs Remote MCP Servers
+### 3.6 Local vs Remote MCP Servers
 
 Understanding the distinction between **local** and **remote** MCP servers is essential for configuring your environment, reasoning about latency, and choosing the right authentication strategy.
 

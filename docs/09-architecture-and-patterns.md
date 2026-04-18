@@ -2103,6 +2103,119 @@ Fabric Warehouse / SQL Database / Lakehouse
 
 **Key value:** GraphQL provides typed, documented, permission-enforced data access — safer and more structured than raw SQL or OneLake file access. Combined with Ontology, this enables applications and agents to query data using both technical schema and business vocabulary.
 
+### Azure AI Foundry Agent Service: Full Capabilities
+
+Azure AI Foundry Agent Service is the **managed runtime for building, deploying, and operating AI agents** at enterprise scale. While our curriculum focuses on its integration with Fabric, the platform offers much broader capabilities that are important to understand for architecture decisions.
+
+#### Core Capabilities
+
+| Capability | Description |
+|-----------|-------------|
+| **Multi-agent orchestration** | Build systems where a primary agent delegates tasks to specialized sub-agents without custom orchestration code |
+| **Connected agents** | Attach sub-agents that handle specific domains (e.g., orders, scheduling, notifications) — the primary agent routes automatically |
+| **Model Router** | Dynamic model selection that optimizes for quality and cost — routes to GPT-5, GPT-4o, reasoning models, or open-source models as appropriate |
+| **1,400+ tool connectors** | Out-of-the-box integrations via Azure Logic Apps: Fabric, SharePoint, Azure AI Search, Salesforce, ServiceNow, and more |
+| **Custom tools** | Extend with OpenAPI specs, MCP servers, Azure Functions, or custom code |
+| **MCP server exposure** | Foundry agents can be **wrapped as MCP servers**, making them accessible from GitHub Copilot, Claude, Cursor, and any MCP client |
+| **A2A protocol** | Agent-to-Agent protocol for inter-agent communication across organizations and platforms |
+| **Enterprise controls** | Entra ID, RBAC, project-level roles, full audit trails, observability via Application Insights |
+| **Multi-language SDKs** | Python, .NET/C#, TypeScript, Java, REST API |
+
+#### Multi-Agent Orchestration Pattern
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  Azure AI Foundry Agent Service                               │
+│                                                               │
+│  ┌──────────────────────────────────────────────────────┐    │
+│  │  Primary Agent (Orchestrator)                         │    │
+│  │  Model: GPT-5 (via Model Router)                      │    │
+│  │  Role: Understands intent, delegates to sub-agents    │    │
+│  └──────────┬────────────────┬────────────────┬──────────┘    │
+│             │                │                │               │
+│    ┌────────▼──────┐ ┌──────▼───────┐ ┌──────▼──────────┐   │
+│    │ Sales Agent   │ │ Data Agent   │ │ Notification    │   │
+│    │ (Fabric tool) │ │ (AI Search)  │ │ Agent (Logic    │   │
+│    │               │ │              │ │ Apps / Teams)   │   │
+│    └───────────────┘ └──────────────┘ └─────────────────┘   │
+│                                                               │
+│  Tools: Fabric Data Agent, Azure AI Search, Logic Apps,      │
+│         Custom OpenAPI, MCP servers, Code Interpreter         │
+└──────────────────────────────────────────────────────────────┘
+```
+
+#### Agent Factory Blueprint
+
+Microsoft's **Agent Factory Blueprint** provides an enterprise-grade reference architecture for composable, discoverable, and governable agent ecosystems:
+
+| Layer | Components |
+|-------|-----------|
+| **Communication** | MCP protocol, A2A protocol for inter-agent messaging |
+| **Tool catalog** | Registry of available tools and connectors |
+| **Orchestration** | Foundry Agent runtime, Semantic Kernel, AutoGen |
+| **Identity** | Entra ID, managed identities, RBAC |
+| **Observability** | Application Insights, tracing, audit logs |
+| **Evaluation** | Quality metrics, response accuracy tracking |
+| **Memory** | Conversation history, agent state persistence |
+
+This blueprint ensures agents are easily integrated, monitored, and governed across organizations.
+
+### GitHub Copilot + Azure AI Foundry Development Workflow
+
+GitHub Copilot serves as the **development orchestrator** for building, testing, and deploying Foundry agents. This pattern positions Copilot as the developer's primary interface for agent development.
+
+#### Architecture
+
+```
+Developer (VS Code)
+  │
+  ├── GitHub Copilot Agent Mode
+  │     ├── Azure MCP Server → Azure resource management
+  │     ├── Fabric Core MCP → Fabric workspace/item management
+  │     └── Foundry IQ MCP → Knowledge base queries
+  │
+  ├── Code Generation
+  │     ├── Scaffold Foundry agent definitions (Python/C#/TypeScript)
+  │     ├── Generate tool configurations and connection setup
+  │     └── Write tests for agent behavior
+  │
+  └── CI/CD (GitHub Actions)
+        ├── Validate agent definitions
+        ├── Deploy to Foundry Agent Service
+        └── Run evaluation tests
+```
+
+#### Azure MCP Server for Copilot
+
+The **Azure MCP Server** connects GitHub Copilot (including the coding agent) to Azure resources:
+
+| Capability | Description |
+|-----------|-------------|
+| **Resource management** | Create, modify, and query Azure resources from Copilot |
+| **Deployment automation** | Deploy Bicep/Terraform templates via natural language |
+| **Identity management** | Assign roles and managed identities for agents |
+| **Audit** | All operations logged with full traceability |
+
+**Setup flow:**
+1. Use Azure Developer CLI (`azd`) with the `coding-agent` extension
+2. Register the coding agent in your Azure subscription
+3. Assign appropriate roles (managed identity recommended)
+4. Add the Azure MCP Server configuration to your project
+
+#### Development Workflow
+
+| Step | Tool | What Happens |
+|:----:|------|-------------|
+| 1 | **Copilot Chat** | "Create a Foundry agent that queries our sales data via Fabric" |
+| 2 | **Copilot Agent Mode** | Scaffolds Python agent definition with Fabric tool connection |
+| 3 | **Copilot + Azure MCP** | Creates Azure resources (Foundry project, connections) |
+| 4 | **Copilot + Fabric MCP** | Sets up Fabric Data Agent, semantic model, workspace |
+| 5 | **GitHub Actions** | Deploys agent to Foundry Agent Service on PR merge |
+| 6 | **Copilot + Foundry IQ** | Tests agent responses against knowledge base |
+
+> [!TIP]
+> This workflow treats **GitHub Copilot as the "IDE for agent development"** — just as Copilot helps write application code, it helps write agent definitions, tool configurations, and deployment pipelines. The Azure MCP Server is what makes this possible by giving Copilot access to Azure resource operations.
+
 ---
 
 ## 17. Public Case Studies

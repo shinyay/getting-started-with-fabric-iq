@@ -177,6 +177,56 @@ Fabric IQ is not an isolated feature — it is one of three **"IQ" intelligence 
 - Indexes structured and unstructured data for retrieval
 - Provides grounding data for AI agents in Azure AI Foundry
 
+#### Foundry IQ: Agentic Retrieval in Detail
+
+What makes Foundry IQ different from building your own RAG pipeline is the **agentic retrieval engine**:
+
+| Feature | Basic RAG Pipeline | Foundry IQ |
+|---------|-------------------|------------|
+| **Query planning** | Single query → single retrieval | Decomposes complex queries into sub-queries, searches iteratively |
+| **Source routing** | Fixed data source | Intelligent routing across indexed (SharePoint, OneLake, Blob) and remote (Web, APIs, MCP) sources |
+| **Search fusion** | Usually vector-only | Hybrid: semantic + keyword (BM25) + vector simultaneously |
+| **Permission model** | Custom implementation needed | Document-level permissions synced with Entra ID and Purview — automatic |
+| **Indexing** | Manual pipeline (chunking, embedding, uploading) | Automatic indexing, vectorization, and enrichment |
+| **Maintenance** | You manage the pipeline | Managed service — Foundry handles updates and re-indexing |
+| **Accuracy** | Baseline | 30–40% better knowledge discovery, 25–40% improved accuracy |
+
+#### How Foundry IQ and Fabric IQ Complement Each Other
+
+Understanding the division of labor between these two IQ layers is critical:
+
+| Aspect | Foundry IQ | Fabric IQ |
+|--------|-----------|-----------|
+| **Data type** | Unstructured (documents, wikis, web pages, files) | Structured (tables, ontologies, graphs, semantic models) |
+| **Knowledge format** | Document chunks, passages, citations | Entities, relationships, rules, KPIs |
+| **Query mechanism** | Agentic retrieval (search, rank, synthesize) | Ontology + Graph + SQL/DAX/KQL |
+| **Best for** | "What does our policy say about X?" | "How many active Gold customers are in Europe?" |
+| **Primary consumer** | Foundry Agent Service agents, Copilot Studio agents | Fabric Data Agents, Operations Agents |
+| **How they connect** | Foundry Agent uses Foundry IQ knowledge base as grounding | Data Agent uses Ontology as data source |
+
+```
+┌──────────────────────────────────────────────────────────┐
+│  Enterprise Agent                                         │
+│                                                           │
+│  "What compliance risks do our top EU customers have?"    │
+│                                                           │
+│  ┌──────────────────┐    ┌──────────────────────────┐    │
+│  │  Foundry IQ      │    │  Fabric IQ               │    │
+│  │                  │    │                          │    │
+│  │  Retrieves:      │    │  Queries:                │    │
+│  │  - EU regulations│    │  - Customer entity       │    │
+│  │  - Compliance    │    │  - "Gold segment" rule   │    │
+│  │    policies      │    │  - "Europe" hierarchy    │    │
+│  │  - Audit reports │    │  - Revenue measures      │    │
+│  └──────────────────┘    └──────────────────────────┘    │
+│                                                           │
+│  Combined answer: Structured data + document context      │
+└──────────────────────────────────────────────────────────┘
+```
+
+> [!TIP]
+> Think of it this way: **Foundry IQ answers "What do our documents say?"** while **Fabric IQ answers "What does our data show?"** The most powerful enterprise agents combine both.
+
 ### 3.2 Work IQ — The Personalization Layer
 
 **Work IQ** is the intelligence layer embedded in **Microsoft 365 Copilot**. It understands the context of your work — your emails, meetings, documents, and collaboration patterns — to personalize AI responses.

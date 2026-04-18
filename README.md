@@ -70,14 +70,14 @@ Follow the phases in order. Each builds on the previous one.
 | 03 | [GitHub Copilot for Fabric](docs/03-github-copilot-for-fabric.md) | Agent Mode, VS Code integration, notebook development, Fabric REST APIs | 40 min |
 | 04 | [Fabric Data Agents](docs/04-fabric-data-agents.md) | Data Agents (GA), MCP Server exposure, Copilot Studio, Foundry Agent Service, Ontology integration | 40 min |
 | 05 | [Skills for Fabric](docs/05-skills-for-fabric.md) | Agent skills, `@fabric` skill, production-ready integrations, skill authoring | 40 min |
-| 06 | [MCP – Model Context Protocol](docs/06-mcp-model-context-protocol.md) | 5 MCP surfaces (Core, Pro-Dev, Power BI, GraphQL, Data Agent), auth matrix, multi-server config | 50 min |
-| 07 | [Fabric IQ](docs/07-fabric-iq.md) | Ontology, Graph, Plan, implementation reality matrix, tenant governance, Lakeshore Retail | 50 min |
-| 08 | [IQ Series Learning Path](docs/08-iq-series-learning-path.md) | Deep dives, IQ series modules, advanced IQ patterns, community resources | 30 min |
-| 09 | [Architecture & Patterns](docs/09-architecture-and-patterns.md) | 7 patterns, case studies, 18 use cases, implementation guidance, verification experiments | 60 min |
+| 06 | [MCP – Model Context Protocol](docs/06-mcp-model-context-protocol.md) | 5 MCP surfaces, Foundry agents as MCP servers, auth matrix, multi-server config | 50 min |
+| 07 | [Fabric IQ](docs/07-fabric-iq.md) | Ontology, Graph, Plan, IQ Trifecta deep dive, implementation reality, tenant governance | 50 min |
+| 08 | [IQ Series Learning Path](docs/08-iq-series-learning-path.md) | Foundry IQ deep dive, agentic RAG, permission-aware retrieval, data source catalog, episodes | 40 min |
+| 09 | [Architecture & Patterns](docs/09-architecture-and-patterns.md) | 7+ patterns, Foundry Agent Service, Copilot dev workflows, case studies, implementation guidance | 60 min |
 | 10 | [Hands-On Getting Started](docs/10-hands-on-getting-started.md) | Step-by-step labs, exercises, sample projects, end-to-end walkthroughs | 60 min |
 
 > [!TIP]
-> **Total estimated time: ~7.5 hours.** You don't have to complete everything in one sitting — each module is self-contained. Start with Phase 1 and progress at your own pace.
+> **Total estimated time: ~8 hours.** You don't have to complete everything in one sitting — each module is self-contained. Start with Phase 1 and progress at your own pace.
 
 ---
 

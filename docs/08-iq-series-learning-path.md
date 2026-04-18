@@ -74,6 +74,118 @@ Before diving into the episodes, here is a brief recap of the three IQ services 
 
 The IQ Series currently focuses on **Foundry IQ** with three published episodes. Work IQ and Fabric IQ episodes will be added as those services become generally available.
 
+### Foundry IQ: Beyond Basic RAG
+
+Traditional Retrieval-Augmented Generation (RAG) works like a simple library search — you ask a question, the system finds relevant document chunks, and the AI generates an answer. **Foundry IQ goes significantly further** with an **Agentic RAG engine** that fundamentally changes how knowledge retrieval works.
+
+| Aspect | Basic RAG | Foundry IQ (Agentic RAG) |
+|--------|-----------|--------------------------|
+| **Query strategy** | Single-pass: one query → one retrieval | Multi-step: breaks complex queries into sub-queries, iterates |
+| **Self-reflection** | None — returns whatever it finds | Self-reflective: evaluates if results are sufficient, searches again if needed |
+| **Search methods** | Usually vector search only | Hybrid fusion: semantic + keyword (BM25) + vector simultaneously |
+| **Source routing** | Fixed pipeline | Intelligent routing across indexed and remote sources |
+| **Answer quality** | Raw document chunks | Synthesized, cited, decision-grade extracts |
+| **Accuracy improvement** | Baseline | **30–40% better knowledge discovery, 25–40% improved response accuracy** vs basic RAG |
+
+#### How Agentic Retrieval Works
+
+```
+User Question: "What are our compliance requirements for EU customers?"
+        │
+        ▼
+┌──────────────────────────────────────────────────────┐
+│  Foundry IQ Agentic RAG Engine                        │
+│                                                       │
+│  Step 1: Decompose query into sub-queries             │
+│    → "EU data residency regulations"                  │
+│    → "company compliance policies for EU"             │
+│    → "customer data handling procedures EU"            │
+│                                                       │
+│  Step 2: Route each sub-query to best source          │
+│    → SharePoint (compliance docs) [keyword + semantic]│
+│    → OneLake (customer data catalog) [vector search]  │
+│    → Web (latest EU regulations) [federated]          │
+│                                                       │
+│  Step 3: Evaluate results — sufficient?               │
+│    → Missing: internal audit findings → search again  │
+│                                                       │
+│  Step 4: Synthesize answer with citations             │
+│    → Cited, structured response with sources          │
+└──────────────────────────────────────────────────────┘
+```
+
+This agentic approach means agents using Foundry IQ don't just find documents — they **reason about what information is needed**, **search iteratively**, and **synthesize comprehensive answers** from multiple sources.
+
+### Foundry IQ Data Source Catalog
+
+Foundry IQ connects to diverse enterprise data sources, organized into two categories:
+
+#### Indexed Sources (Managed by Foundry IQ)
+
+| Source | Description |
+|--------|-------------|
+| **SharePoint** | Documents, wikis, team sites — with permission sync |
+| **OneLake** | Fabric data files, Delta tables metadata |
+| **Azure Blob Storage** | Documents, images, structured files |
+| **Azure AI Search** | Existing search indexes (bring your own index) |
+| **Fabric Lakehouse/Warehouse** | Structured data metadata and documentation |
+
+#### Remote Sources (Federated — queried in real time)
+
+| Source | Description |
+|--------|-------------|
+| **Web** | Current internet content via Bing integration |
+| **External APIs** | Custom REST endpoints |
+| **MCP endpoints** | Any MCP-compatible data source |
+
+#### Automatic Indexing and Enrichment
+
+When you connect an indexed source, Foundry IQ automatically:
+1. **Indexes** all documents (text, images, formatted files)
+2. **Vectorizes** content using Azure embeddings for semantic search
+3. **Enriches** metadata (titles, dates, authors, document structure)
+4. **Syncs permissions** from the source system (Entra ID / Purview)
+
+This means you don't need to build custom ingestion pipelines — Foundry IQ handles the entire indexing lifecycle.
+
+### Enterprise Security: Permission-Aware Retrieval
+
+Foundry IQ's most critical enterprise feature is **document-level permission enforcement**. Every query respects the calling user's access rights:
+
+```
+┌────────────────────────────────────────────────┐
+│  Permission-Aware Retrieval Flow                │
+│                                                 │
+│  User A (Sales Manager) asks:                   │
+│  "Show me the latest product roadmap"           │
+│                                                 │
+│  ┌─── Permission Check ───┐                    │
+│  │  User A has access to:  │                    │
+│  │  ✅ Sales SharePoint    │                    │
+│  │  ✅ Product roadmap.pptx│                    │
+│  │  ❌ HR policies         │                    │
+│  │  ❌ Finance forecasts   │                    │
+│  └─────────────────────────┘                    │
+│                                                 │
+│  Result: Agent returns product roadmap info      │
+│  (never sees HR or Finance content)             │
+│                                                 │
+│  User B (HR Director) asks same question:       │
+│  → Gets different results based on THEIR perms  │
+└────────────────────────────────────────────────┘
+```
+
+| Security Feature | How It Works |
+|-----------------|-------------|
+| **Permission sync** | Automatically syncs with Microsoft Entra ID and Purview |
+| **Document-level enforcement** | Each document's access control is checked at query time |
+| **User identity passthrough** | Agent queries run under the calling user's identity |
+| **No data leakage** | If you can't see a file in SharePoint, the agent can't see it either |
+| **Audit trail** | All queries and access decisions are logged for compliance |
+
+> [!IMPORTANT]
+> This is not just "role-based" filtering — it is **document-level, user-specific** permission enforcement. This is what makes Foundry IQ enterprise-ready, unlike many open-source RAG solutions that have no access control.
+
 ---
 
 ## 3. Available Episodes
@@ -91,6 +203,8 @@ The Foundry IQ episodes follow a deliberate progression: first you understand th
 ---
 
 ### Episode 1: Unlocking Knowledge for Your Agents
+
+📅 **Premiered:** March 18, 2026
 
 **Theme:** Understand the core building blocks of Foundry IQ and how AI agents access knowledge.
 
@@ -125,10 +239,13 @@ The Episode 1 cookbook walks you through:
 |---|---|
 | Video | [Episode 1 on YouTube](https://aka.ms/iq-series/episodes) |
 | Cookbook | `episodes/ep01/cookbook/` in the [IQ Series repo](https://github.com/microsoft/iq-series) |
+| GitHub | [1-Foundry-IQ-Unlocking-Knowledge-for-Agents](https://github.com/microsoft/iq-series/tree/main/1-Foundry-IQ-Unlocking-Knowledge-for-Agents) |
 
 ---
 
 ### Episode 2: Building the Data Pipeline with Knowledge Sources
+
+📅 **Premiered:** March 25, 2026
 
 **Theme:** Learn how content enters Foundry IQ — from raw documents to indexed, searchable knowledge.
 
@@ -164,10 +281,13 @@ The Episode 2 cookbook walks you through:
 |---|---|
 | Video | [Episode 2 on YouTube](https://aka.ms/iq-series/episodes) |
 | Cookbook | `episodes/ep02/cookbook/` in the [IQ Series repo](https://github.com/microsoft/iq-series) |
+| GitHub | [2-Foundry-IQ-Building-the-Data-Pipeline-with-Knowledge-Sources](https://github.com/microsoft/iq-series/tree/main/2-Foundry-IQ-Building-the-Data-Pipeline-with-Knowledge-Sources) |
 
 ---
 
 ### Episode 3: Querying the Multi-Source AI Knowledge Bases
+
+📅 **Premiered:** April 1, 2026
 
 **Theme:** Master querying across multiple Knowledge Sources within a single Knowledge Base.
 
@@ -203,6 +323,7 @@ The Episode 3 cookbook walks you through:
 |---|---|
 | Video | [Episode 3 on YouTube](https://aka.ms/iq-series/episodes) |
 | Cookbook | `episodes/ep03/cookbook/` in the [IQ Series repo](https://github.com/microsoft/iq-series) |
+| GitHub | [3-Foundry-IQ-Querying-the-Multi-Source-AI-Knowledge-Bases](https://github.com/microsoft/iq-series/tree/main/3-Foundry-IQ-Querying-the-Multi-Source-AI-Knowledge-Bases) |
 
 ---
 
