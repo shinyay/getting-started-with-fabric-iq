@@ -91,6 +91,26 @@ Let's walk through a real scenario to make this tangible:
 | **Target Users** | Business analysts, data engineers, domain experts, AI developers |
 | **Documentation** | [Microsoft Learn — Fabric IQ](https://learn.microsoft.com/en-us/fabric/iq/) |
 
+### The Essence of Fabric IQ
+
+> **Fabric IQ = OneLake data + Power BI semantic models + Ontology + Graph + Agent + Plan + Rules, unified to let AI agents safely reason, decide, and act using enterprise business context.**
+
+Fabric IQ transforms a **data foundation** into an **intelligence foundation**.
+
+- **Before Fabric IQ:** Fabric collected, transformed, and analyzed data.
+- **After Fabric IQ:** Fabric gives data **business meaning** so AI agents can understand, reason, and take action.
+
+The six core components that make this possible:
+
+| Component | Role | Importance |
+|-----------|------|-----------|
+| **Ontology** | Defines business concepts, attributes, relationships, constraints, rules | Foundation for agent understanding |
+| **Graph** | Explores entity relationships as nodes/edges | Impact analysis, dependency chains, path finding |
+| **Power BI semantic model** | Defines KPIs, measures, dimensions | Aligns BI and agent vocabulary |
+| **Data agent** | Natural language conversational data agent | Self-service analytics, business Q&A |
+| **Operations agent** | Monitors real-time data, recommends/takes actions | Extends from "observe" to "act" |
+| **Plan** | Budgets, forecasts, scenarios as EPM/CPM in Fabric | Unifies actuals, forecasts, decisions on same platform |
+
 ### In Simple Terms
 
 Think of Fabric IQ as creating a **company-wide dictionary** — but one that goes far beyond simple definitions:
@@ -441,7 +461,7 @@ By encoding these rules in the ontology, **every AI agent in the organization us
 
 #### Triggers
 
-A **trigger** is a rule that automatically initiates an action when a condition is met. Triggers are what make **Operations Agents** possible (more on this in Section 6).
+A **trigger** is a rule that automatically initiates an action when a condition is met. Triggers are what make **Operations Agents** possible (more on this in Section 8).
 
 | Trigger | Condition | Action |
 |---|---|---|
@@ -452,6 +472,71 @@ A **trigger** is a rule that automatically initiates an action when a condition 
 | **SLA Breach** | Support ticket open > 24 hours without response | Escalate to team lead, send customer apology |
 
 Triggers connect the ontology to **real-time data** — when live data meets a condition defined in the ontology, the trigger fires and an Operations Agent can take action.
+
+#### Integration with Fabric Activator
+
+Ontology Rules integrate with **Fabric Activator** to create event-driven automation. Activator monitors real-time data streams and fires triggers when conditions defined in the ontology are met. This bridges the gap from **observing data** to **acting on data**.
+
+When an Activator trigger fires, it can initiate:
+
+| Action Type | Description |
+|-------------|-------------|
+| **Teams notification** | Send alerts to relevant channels or individuals |
+| **Email alert** | Notify stakeholders via email |
+| **Power Automate flow** | Kick off complex multi-step workflows |
+| **Fabric Pipeline execution** | Trigger data processing pipelines |
+| **Notebook run** | Execute analytical or remediation notebooks |
+
+**Real-world example — Cold Chain Monitoring:**
+
+1. A temperature sensor on a refrigerated shipment exceeds its threshold (e.g., > 8°C for perishable goods)
+2. Fabric Activator detects the condition matches an ontology rule
+3. The trigger fires and engages the **Operations Agent**
+4. The Operations Agent queries the ontology to identify affected customers, shipments, and SLAs
+5. A **Teams notification** is sent to the logistics team with:
+   - Which shipments are affected
+   - Which customers are expecting those shipments
+   - Which SLAs are at risk of breach
+   - Recommended actions (reroute, expedite replacement, notify customer)
+
+This pattern — **sense → reason → act → notify** — is what makes the combination of Ontology Rules and Fabric Activator so powerful. The ontology provides the business context (what matters and why), and Activator provides the real-time execution engine.
+
+### 4.6 Data Binding
+
+**Data binding** connects ontology entity types, relationships, and properties to actual data in **OneLake**, **Eventhouse**, or **Power BI semantic models**. It creates the **semantic backbone** for AI agents and automation.
+
+Without data binding, the ontology is just documentation — a diagram of concepts. With data binding, the ontology becomes a **live, queryable layer** that grounds AI agents in real data.
+
+#### Binding Targets
+
+| Target | Use Case |
+|--------|----------|
+| **OneLake tables** | Bind entities to Lakehouse or Warehouse tables for batch and historical data |
+| **Eventhouse tables** | Bind entities to real-time streaming data for operational monitoring |
+| **Power BI semantic model tables** | Bind entities to curated BI models with pre-defined measures and hierarchies |
+
+#### How Data Binding Works
+
+```
+Ontology Entity Type: "Customer"
+  ↓ Data Binding
+OneLake Table: lakehouse.dbo.customers
+  - customer_id → Customer.id
+  - full_name → Customer.name
+  - email_address → Customer.email
+  - customer_segment → Customer.segment
+  - total_revenue → Customer.lifetime_value
+```
+
+The binding maps each ontology property to a specific column in the underlying data source. This means:
+
+- **AI agents query through business vocabulary**, not table/column names
+- **NL2Ontology** enables natural language querying that works through the ontology's business terms rather than raw schema
+- A user asks *"Show me high-value customers in Europe"* and the agent translates through the ontology to the correct table, columns, and filters
+
+#### The Key Insight
+
+Data binding means the ontology isn't just documentation — it's a **live, queryable layer** that grounds AI agents in real data. Every entity type, relationship, and rule in the ontology is backed by actual data, making the entire business vocabulary actionable.
 
 ---
 
@@ -509,11 +594,144 @@ Fabric IQ can **bootstrap an ontology directly from existing Power BI semantic m
 
 ---
 
-## 6. Data Agents and Operations Agents
+## 6. Graph in Microsoft Fabric
+
+**Graph in Microsoft Fabric** is a preview feature that creates **labeled property graphs** on top of OneLake data — without requiring a standalone graph database. It enables relationship-centric analysis that goes far beyond what traditional SQL JOINs can achieve.
+
+### 6.1 What is Graph in Microsoft Fabric?
+
+Graph allows you to model and query data as **nodes** (entities) and **edges** (relationships), enabling multi-hop traversal, impact analysis, and dependency discovery directly within the Fabric environment.
+
+Key capabilities:
+
+| Capability | Description |
+|------------|-------------|
+| **GQL (Graph Query Language)** | Standard graph query language for traversing and pattern-matching across nodes and edges |
+| **NL2GQL** | Natural language to GQL translation — ask questions in plain English, get graph queries |
+| **Visual Graph Query** | Interactive visual interface for exploring graph data without writing queries |
+| **Path finding** | Discover shortest paths, all paths, or weighted paths between entities |
+| **Centrality analysis** | Identify the most influential or connected nodes in your graph |
+| **Community detection** | Find clusters of tightly connected entities |
+| **Dependency graphs** | Map upstream and downstream dependencies across systems |
+
+### 6.2 Architecture
+
+Graph integrates directly with OneLake and the Fabric UI — **no data duplication needed**. It layers graph semantics on top of existing data sources:
+
+```
+Lakehouse / Eventhouse / Semantic Model
+  → Ontology entity types
+  → Data binding
+  → Graph in Microsoft Fabric
+  → GQL / NL2GQL / Visual Graph Query
+  → Data Agent / App / Dashboard
+```
+
+Graph works with the ontology to map entity types to graph nodes and relationships to graph edges. This means you can build graph queries that use the same business vocabulary defined in your ontology.
+
+### 6.3 Example Use Cases
+
+Graph excels at questions that involve **multi-hop relationships** — following chains of connections across different entity types:
+
+| Question | Graph Advantage |
+|----------|----------------|
+| *"Which supplier failure affects which products, shipments, and customers?"* | Follow edges: Supplier → Product → OrderItem → Order → Customer in a single traversal |
+| *"Which equipment stoppage impacts which orders and SLAs?"* | Traverse: Equipment → ProductionLine → Product → Order → SLA |
+| *"What is the blast radius if Warehouse X goes offline?"* | Explore all downstream paths from the warehouse node |
+| *"Which customers are connected through shared suppliers?"* | Find common neighbors in the supplier subgraph |
+| *"What is the shortest supply chain path from raw material to end customer?"* | Path-finding across the full supply chain graph |
+
+### 6.4 Graph vs SQL Joins
+
+| Aspect | SQL Joins | Graph Queries |
+|--------|-----------|---------------|
+| Multi-hop traversal | Complex nested JOINs | Simple path expressions |
+| Relationship discovery | Must know schema | Exploratory traversal |
+| Impact analysis | Difficult at scale | Native graph algorithms |
+| Visual exploration | Limited | Interactive graph views |
+| Cross-domain reasoning | Requires data modeling | Natural with nodes/edges |
+
+For questions involving **one or two hops** (e.g., "Which customers placed orders?"), SQL JOINs work fine. But when you need to traverse **three or more hops** across different entity types, or perform exploratory analysis where you don't know the exact path in advance, Graph becomes significantly more powerful and readable.
+
+### 6.5 Limitations
+
+| Limitation | Detail |
+|-----------|--------|
+| **Status** | Public preview — no SLA, not recommended for production workloads |
+| **Schema evolution** | No schema evolution support; structure changes require re-ingest into a new model |
+| **Maturity** | Features and APIs may change before GA |
+| **Scale** | Performance characteristics at large scale are still being validated |
+
+> [!NOTE]
+> Graph in Microsoft Fabric is in **public preview**. Evaluate it for exploratory analysis and pilot projects, but plan for potential changes before relying on it in production.
+
+---
+
+## 7. Plan — Enterprise Planning in Fabric
+
+**Plan** brings **EPM/CPM** (Enterprise Performance Management / Corporate Performance Management) capabilities directly into Microsoft Fabric. For the first time, budgets, forecasts, scenarios, and actuals live in the **same environment** — governed by the same ontology, accessible to the same AI agents.
+
+### 7.1 What is Plan?
+
+Previously, enterprise planning data lived in separate tools — Anaplan, Adaptive Insights, SAP BPC, or spreadsheets. This created a disconnect: actuals in one system, forecasts in another, and no unified semantic layer across both.
+
+Plan changes this by embedding planning capabilities within Fabric, so planning data is part of the same governance, semantic, and AI framework as the rest of your data estate.
+
+### 7.2 Key Sub-Features
+
+| Feature | Description |
+|---------|-------------|
+| **Planning Sheets** | Spreadsheet-like planning interface for creating and editing budgets, forecasts, and targets |
+| **PowerTable** | Structured data tables for planning — more rigid than sheets, better for governed planning workflows |
+| **Intelligence Sheets** | AI-enhanced planning with predictions, anomaly detection, and scenario modeling |
+
+### 7.3 Architecture
+
+```
+ERP / CRM / Operational Data
+  → OneLake / Semantic Model
+  → Fabric IQ Plan
+  → Planning Sheets / PowerTable / Intelligence Sheets
+  → Data Agent
+  → Forecast / Variance / What-if Analysis
+```
+
+Plan integrates with the semantic model and ontology, so planning concepts (budget, forecast, scenario, variance) are part of the shared business vocabulary that AI agents understand.
+
+### 7.4 What Plan Enables
+
+Plan brings planning and analytics together, enabling questions that span both actuals and forecasts:
+
+| Example Question | What It Requires |
+|-----------------|------------------|
+| *"What caused this month's budget variance?"* | Compare actuals vs budget, identify drivers |
+| *"Compare profit margins under a headcount increase scenario"* | Scenario modeling with what-if analysis |
+| *"Explain regions with the largest plan-vs-actual gaps"* | Variance analysis across geographic hierarchy |
+| *"What is the forecasted revenue impact of losing our top 3 suppliers?"* | Combine supply chain graph with forecast data |
+| *"How does Q3 forecast compare to Q3 last year actuals?"* | Cross-period comparison with consistent definitions |
+
+Because Plan data lives in the same Fabric environment, **Data Agents** can query across actuals and forecasts seamlessly — no need to export data between systems.
+
+### 7.5 Limitations
+
+| Limitation | Detail |
+|-----------|--------|
+| **Status** | Preview |
+| **Private Link** | Not supported |
+| **Direct Lake semantic model** | Requires additional configuration |
+| **My workspace** | Not supported |
+| **Region availability** | Some regions unsupported (e.g., Japan West) |
+
+> [!NOTE]
+> Plan is in **preview**. Check [region availability](https://learn.microsoft.com/en-us/fabric/iq/) and feature support before deploying for your organization.
+
+---
+
+## 8. Data Agents and Operations Agents
 
 Fabric IQ powers two types of AI agents that consume the ontology to understand and interact with your business.
 
-### 6.1 Data Agents — Virtual Analysts
+### 8.1 Data Agents — Virtual Analysts
 
 **Data Agents** are AI agents that can query the business state in natural language. They act as virtual analysts — you ask them a question, and they retrieve the answer by combining the ontology (for meaning) with the underlying data (for values).
 
@@ -558,7 +776,7 @@ Fabric IQ powers two types of AI agents that consume the ontology to understand 
 
 The key insight: **Data Agents don't just query data — they understand the business context of the question.** The ontology bridges the gap between natural language and data.
 
-### 6.2 Operations Agents — Autonomous Actions
+### 8.2 Operations Agents — Autonomous Actions
 
 **Operations Agents** go beyond querying — they **monitor, reason, and act**. They are autonomous agents that watch live business conditions and take actions based on business logic defined in the ontology.
 
@@ -622,7 +840,7 @@ The key insight: **Data Agents don't just query data — they understand the bus
 
 ---
 
-## 7. Architecture Deep Dive
+## 9. Architecture Deep Dive
 
 Fabric IQ fits into Microsoft Fabric's architecture as the **middle layer** — the bridge between raw data and intelligent applications.
 
@@ -740,7 +958,7 @@ Step 4 (Layer 3 - Response):
 
 ---
 
-## 8. Building an Ontology — Step by Step
+## 10. Building an Ontology — Step by Step
 
 This section walks through the process of building an ontology in Fabric IQ, based on the [Microsoft Learn lab](https://microsoftlearning.github.io/mslearn-fabric/Instructions/Labs/24-build-ontology-semantic-model.html).
 
@@ -871,7 +1089,7 @@ Before you begin, ensure you have:
 
 ---
 
-## 9. No-Code Ontology Modeling
+## 11. No-Code Ontology Modeling
 
 One of Fabric IQ's key design principles is **accessibility**. Building and maintaining an ontology should not require a data engineer or developer — business experts who understand the domain should be able to model it directly.
 
@@ -912,7 +1130,7 @@ The ideal approach is **collaborative**: business experts define what things mea
 
 ---
 
-## 10. Governance and Compliance
+## 12. Governance and Compliance
 
 As the **single source of truth** for business definitions, the ontology must be governed carefully. Incorrect or inconsistent definitions can propagate errors across every AI agent and application that consumes the ontology.
 
@@ -949,7 +1167,7 @@ As the **single source of truth** for business definitions, the ontology must be
 
 ---
 
-## 11. Current Status and Limitations
+## 13. Current Status and Limitations
 
 As of 2025, Fabric IQ is in **public preview**. Understanding what's available now versus what's coming is important for planning.
 
@@ -957,12 +1175,15 @@ As of 2025, Fabric IQ is in **public preview**. Understanding what's available n
 
 | Feature | Status | Notes |
 |---|---|---|
-| **Ontology creation** | ✅ Preview | Create entity types, properties, relationships |
+| **Ontology creation** | ✅ Preview | Create entity types, properties, relationships, rules |
+| **Data binding** | ✅ Preview | Bind ontology to OneLake, Eventhouse, semantic models |
 | **Semantic model import** | ✅ Preview | Bootstrap ontology from Power BI semantic models |
 | **Visual ontology builder** | ✅ Preview | No-code, drag-and-drop interface |
 | **Data Agent integration** | ✅ Preview | Query the ontology with natural language |
-| **Basic rules** | ✅ Preview | Define computed properties and business rules |
+| **Basic rules** | ✅ Preview | Computed properties, business rules, Activator integration |
 | **Ontology viewer** | ✅ Preview | Visualize the ontology as a graph |
+| **Graph in Microsoft Fabric** | ✅ Preview | Labeled property graph, GQL, NL2GQL |
+| **Plan (EPM/CPM)** | ✅ Preview | Planning Sheets, PowerTable, Intelligence Sheets |
 
 ### What's Coming (Planned / Emerging)
 
@@ -977,20 +1198,26 @@ As of 2025, Fabric IQ is in **public preview**. Understanding what's available n
 
 ### Known Limitations
 
-| Limitation | Impact | Workaround |
-|---|---|---|
-| **Preview only** | Not recommended for production-critical workloads | Use for evaluation and pilot projects |
-| **Limited trigger actions** | Not all action types are supported yet | Use Power Automate for complex workflows |
-| **UI may change** | Interface and workflows may be updated during preview | Follow the official documentation for current guidance |
-| **Performance at scale** | Large ontologies with many entities may have performance considerations | Start with a focused domain, expand incrementally |
-| **Limited industry templates** | No pre-built ontology templates yet | Build from semantic models or from scratch |
+| Component | Limitation | Impact |
+|-----------|-----------|--------|
+| **Ontology** | Manual refresh needed after upstream data updates | Entity data may be stale until refresh is triggered |
+| **Graph** | No schema evolution support | Structure changes require re-ingest into a new model |
+| **Graph** | Public preview — no SLA, not for production | Evaluate only; plan for changes before GA |
+| **Data agent** | Read-only queries only (no CREATE/UPDATE/DELETE) | Cannot modify data through agents |
+| **Data agent** | No unstructured file support | Cannot query PDFs, images, documents |
+| **Data agent** | Limited non-English language support | Best results in English |
+| **Data agent** | Response row count limits | Large result sets may be truncated |
+| **Plan** | Private Link not supported | Cannot use Plan behind private endpoints |
+| **Plan** | Direct Lake semantic model needs extra config | Additional setup steps required |
+| **Plan** | Some regions unsupported (e.g., Japan West) | Check region availability before deployment |
+| **MCP Servers** | Both Core and Pro-Dev are preview | Configuration and features may change before GA |
 
 > [!WARNING]
 > Because Fabric IQ is in preview, features may change, be added, or be removed before general availability. Do not depend on preview features for production workloads without a fallback plan. Always check the [official documentation](https://learn.microsoft.com/en-us/fabric/iq/) for the latest status.
 
 ---
 
-## 12. Hands-On Exercises
+## 14. Hands-On Exercises
 
 ### Exercise 1: Read the Fabric IQ Documentation
 
@@ -1104,7 +1331,7 @@ As of 2025, Fabric IQ is in **public preview**. Understanding what's available n
 
 ---
 
-## 13. Key Takeaways
+## 15. Key Takeaways
 
 After completing this module, you should understand:
 
@@ -1118,10 +1345,12 @@ After completing this module, you should understand:
 | 6 | **Business experts should model ontologies.** No-code tooling makes ontology creation accessible to domain experts, not just engineers. |
 | 7 | **Governance is critical.** As the single source of truth, the ontology must be versioned, audited, and carefully managed. |
 | 8 | **Fabric IQ is in preview.** Evaluate and pilot now, but plan for changes before GA. |
+| 9 | **Graph enables cross-domain reasoning.** Multi-hop relationship queries that would require complex SQL JOINs become simple path expressions in Graph. |
+| 10 | **Plan unifies planning and analytics.** Budgets, forecasts, and actuals live in the same Fabric environment, enabling AI-powered variance analysis. |
 
 ---
 
-## 14. What's Next?
+## 16. What's Next?
 
 In **Module 08: IQ Series Learning Path**, we will explore:
 
@@ -1133,7 +1362,7 @@ In **Module 08: IQ Series Learning Path**, we will explore:
 
 ---
 
-## 15. Resources
+## 17. Resources
 
 ### Official Documentation
 
